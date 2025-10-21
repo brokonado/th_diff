@@ -185,31 +185,31 @@ function App() {
         <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
-        <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-          <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60 transition-all duration-300">
+          <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
             <button 
               onClick={() => setSelectedPost(null)}
-              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-colors"
+              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-all duration-300"
             >
               Medium
             </button>
             <div className="flex items-center gap-3">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full">
+                  <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted/80 transition-all duration-200">
                     <DotsThree size={24} weight="bold" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)}>
-                    <PencilSimple className="mr-2" />
+                <DropdownMenuContent align="end" className="min-w-[160px]">
+                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)} className="cursor-pointer">
+                    <PencilSimple className="mr-2" size={18} />
                     Edit story
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => setDeleteId(selectedPost.id)}
-                    className="text-destructive"
+                    className="text-destructive cursor-pointer"
                   >
-                    <Trash className="mr-2" />
+                    <Trash className="mr-2" size={18} />
                     Delete story
                   </DropdownMenuItem>
                 </DropdownMenuContent>
@@ -218,17 +218,18 @@ function App() {
           </div>
         </header>
 
-        <article className="max-w-[680px] mx-auto px-6 py-12">
+        <article className="max-w-[680px] mx-auto px-6 py-16">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           >
-            <h1 className="text-[42px] leading-[1.2] font-bold tracking-tight mb-4 font-serif">
+            <h1 className="text-[42px] leading-[1.2] font-bold tracking-tight mb-6 font-serif">
               {selectedPost.title}
             </h1>
             
-            <div className="flex items-center gap-3 mb-8">
-              <div className="w-11 h-11 rounded-full bg-muted flex items-center justify-center">
+            <div className="flex items-center gap-3 mb-10">
+              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center ring-1 ring-border/40">
                 <User size={24} weight="fill" className="text-muted-foreground" />
               </div>
               <div className="flex flex-col">
@@ -241,14 +242,14 @@ function App() {
               </div>
             </div>
 
-            <Separator className="mb-8" />
+            <Separator className="mb-10 bg-border/60" />
 
             <RenderContent html={selectedPost.content} references={selectedPost.references || []} />
           </motion.div>
         </article>
 
         <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-          <AlertDialogContent>
+          <AlertDialogContent className="rounded-2xl">
             <AlertDialogHeader>
               <AlertDialogTitle>Delete story?</AlertDialogTitle>
               <AlertDialogDescription>
@@ -256,10 +257,10 @@ function App() {
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => deleteId && handleDelete(deleteId)}
-                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full"
               >
                 Delete
               </AlertDialogAction>
@@ -276,11 +277,11 @@ function App() {
         <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
-        <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-          <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+        <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60 transition-all duration-300">
+          <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
             <button 
               onClick={handleCancel}
-              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-colors"
+              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-all duration-300"
             >
               Medium
             </button>
@@ -288,7 +289,7 @@ function App() {
               <Button 
                 onClick={handlePublish}
                 disabled={!currentTitle.trim() || !currentContent.trim()}
-                className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full px-4"
+                className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full px-5 shadow-sm hover:shadow-md transition-all duration-200"
                 size="sm"
               >
                 Publish
@@ -297,17 +298,18 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[740px] mx-auto px-6 py-12">
+        <div className="max-w-[740px] mx-auto px-6 py-16">
           <motion.div
-            initial={{ opacity: 0, y: 20 }}
+            initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
-            className="space-y-6"
+            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
+            className="space-y-8"
           >
             <Input
               value={currentTitle}
               onChange={(e) => setCurrentTitle(e.target.value)}
               placeholder="Title"
-              className="text-[42px] leading-[1.2] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-2 placeholder:text-muted-foreground/40 font-serif"
+              className="text-[42px] leading-[1.2] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-2 placeholder:text-muted-foreground/40 font-serif transition-all duration-200"
             />
             
             <RichTextEditor
@@ -328,14 +330,14 @@ function App() {
       <ReferenceTooltipProvider />
       <Toaster position="top-center" />
       
-      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
-        <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+      <header className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60 transition-all duration-300">
+        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
           <h1 className="text-2xl font-serif font-semibold tracking-tight">
             Medium
           </h1>
           <Button 
             onClick={() => setIsWriting(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2"
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2 shadow-sm hover:shadow-md transition-all duration-200"
             size="sm"
           >
             <Plus size={18} weight="bold" />
@@ -344,28 +346,28 @@ function App() {
         </div>
       </header>
 
-      <main className="max-w-[1400px] mx-auto px-6 py-12">
+      <main className="max-w-[1400px] mx-auto px-6 py-16">
         {!posts || posts.length === 0 ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
-            transition={{ delay: 0.2 }}
-            className="text-center py-20"
+            transition={{ delay: 0.2, duration: 0.5 }}
+            className="text-center py-24"
           >
-            <div className="flex justify-center mb-6">
-              <div className="p-8 bg-muted/50 rounded-full">
-                <Article size={72} weight="duotone" className="text-muted-foreground" />
+            <div className="flex justify-center mb-8">
+              <div className="p-10 bg-muted/30 rounded-full">
+                <Article size={80} weight="duotone" className="text-muted-foreground" />
               </div>
             </div>
-            <h2 className="text-3xl font-serif font-semibold mb-4">
+            <h2 className="text-4xl font-serif font-semibold mb-5">
               Write and publish on Medium
             </h2>
-            <p className="text-lg text-muted-foreground mb-8 max-w-md mx-auto">
+            <p className="text-lg text-muted-foreground mb-10 max-w-md mx-auto leading-relaxed">
               Share your thinking, your expertise, and your stories to the people who follow you.
             </p>
             <Button
               onClick={() => setIsWriting(true)}
-              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 py-5 text-base"
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-8 py-6 text-base shadow-md hover:shadow-lg transition-all duration-300"
             >
               <Plus className="mr-2" size={20} weight="bold" />
               Start writing
@@ -373,38 +375,38 @@ function App() {
           </motion.div>
         ) : (
           <div className="max-w-[1000px] mx-auto">
-            <div className="mb-8">
-              <h2 className="text-3xl font-serif font-semibold mb-2">Your stories</h2>
-              <p className="text-muted-foreground">Manage your published stories</p>
+            <div className="mb-12">
+              <h2 className="text-4xl font-serif font-semibold mb-3">Your stories</h2>
+              <p className="text-muted-foreground text-lg">Manage your published stories</p>
             </div>
 
-            <div className="space-y-8">
+            <div className="space-y-10">
               <AnimatePresence mode="popLayout">
                 {(posts || []).map((post) => (
                   <motion.article
                     key={post.id}
-                    initial={{ opacity: 0, y: 20 }}
+                    initial={{ opacity: 0, y: 24 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, scale: 0.95 }}
-                    transition={{ duration: 0.2 }}
+                    exit={{ opacity: 0, scale: 0.96 }}
+                    transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
                     layout
                     className="group cursor-pointer"
                     onClick={() => setSelectedPost(post)}
                   >
-                    <div className="flex gap-8 pb-8 border-b border-border">
+                    <div className="flex gap-8 pb-10 border-b border-border/60 hover:border-border transition-all duration-300">
                       <div className="flex-1">
-                        <div className="flex items-center gap-2 mb-3">
-                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
+                        <div className="flex items-center gap-2 mb-4">
+                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center ring-1 ring-border/40">
                             <User size={14} weight="fill" className="text-muted-foreground" />
                           </div>
-                          <span className="text-sm">You</span>
+                          <span className="text-sm font-medium">You</span>
                         </div>
                         
-                        <h3 className="text-2xl font-bold font-serif mb-2 group-hover:text-foreground/70 transition-colors line-clamp-2">
+                        <h3 className="text-2xl font-bold font-serif mb-3 group-hover:text-foreground/70 transition-all duration-300 line-clamp-2">
                           {post.title}
                         </h3>
                         
-                        <p className="text-base text-muted-foreground mb-4 line-clamp-2">
+                        <p className="text-base text-muted-foreground mb-5 line-clamp-2 leading-relaxed">
                           {getExcerpt(post.content)}
                         </p>
                         
@@ -415,7 +417,7 @@ function App() {
                             <span>{post.readTime} min read</span>
                           </div>
                           
-                          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
                             <Button
                               onClick={(e) => {
                                 e.stopPropagation()
@@ -423,9 +425,9 @@ function App() {
                               }}
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-3"
+                              className="h-9 px-4 rounded-full hover:bg-muted/80 transition-all duration-200"
                             >
-                              <PencilSimple className="mr-1" size={16} />
+                              <PencilSimple className="mr-1.5" size={16} />
                               Edit
                             </Button>
                             
@@ -436,9 +438,9 @@ function App() {
                               }}
                               variant="ghost"
                               size="sm"
-                              className="h-8 px-3 text-destructive hover:text-destructive"
+                              className="h-9 px-4 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 transition-all duration-200"
                             >
-                              <Trash className="mr-1" size={16} />
+                              <Trash className="mr-1.5" size={16} />
                               Delete
                             </Button>
                           </div>
@@ -454,7 +456,7 @@ function App() {
       </main>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent>
+        <AlertDialogContent className="rounded-2xl">
           <AlertDialogHeader>
             <AlertDialogTitle>Delete story?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -462,10 +464,10 @@ function App() {
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel>Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteId && handleDelete(deleteId)}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full"
             >
               Delete
             </AlertDialogAction>

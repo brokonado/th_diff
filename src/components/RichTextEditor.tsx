@@ -167,8 +167,8 @@ export function RichTextEditor({
 
   return (
     <div className="relative">
-      <div className="sticky top-14 z-40 bg-background/95 backdrop-blur-sm border-b border-border py-2 mb-6">
-        <div className="flex items-center gap-1">
+      <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 py-3 mb-8 transition-all duration-300">
+        <div className="flex items-center gap-2">
           <TooltipProvider>
             <Tooltip>
               <TooltipTrigger asChild>
@@ -176,13 +176,13 @@ export function RichTextEditor({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
                   onClick={() => applyFormat('bold')}
                 >
                   <TextB size={18} weight="bold" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
+              <TooltipContent side="bottom" className="rounded-lg">
                 <p>Bold (⌘B)</p>
               </TooltipContent>
             </Tooltip>
@@ -195,19 +195,19 @@ export function RichTextEditor({
                   type="button"
                   variant="ghost"
                   size="sm"
-                  className="h-8 w-8 p-0"
+                  className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
                   onClick={() => applyFormat('italic')}
                 >
                   <TextItalic size={18} weight="bold" />
                 </Button>
               </TooltipTrigger>
-              <TooltipContent>
+              <TooltipContent side="bottom" className="rounded-lg">
                 <p>Italic (⌘I)</p>
               </TooltipContent>
             </Tooltip>
           </TooltipProvider>
 
-          <div className="w-px h-6 bg-border mx-1" />
+          <div className="w-px h-6 bg-border/60 mx-2" />
 
           <Popover open={showReferencePopover} onOpenChange={setShowReferencePopover}>
             <TooltipProvider>
@@ -218,7 +218,7 @@ export function RichTextEditor({
                       type="button"
                       variant="ghost"
                       size="sm"
-                      className="h-8 px-3 gap-2"
+                      className="h-9 px-4 gap-2 rounded-lg hover:bg-muted/80 transition-all duration-200"
                       onClick={insertReference}
                     >
                       <Asterisk size={18} weight="bold" />
@@ -226,22 +226,22 @@ export function RichTextEditor({
                     </Button>
                   </PopoverTrigger>
                 </TooltipTrigger>
-                <TooltipContent>
+                <TooltipContent side="bottom" className="rounded-lg">
                   <p>Add reference or nota bene</p>
                 </TooltipContent>
               </Tooltip>
             </TooltipProvider>
-            <PopoverContent className="w-80" align="start">
-              <div className="space-y-3">
+            <PopoverContent className="w-80 rounded-2xl shadow-lg" align="start">
+              <div className="space-y-4">
                 <div>
-                  <h4 className="font-medium text-sm mb-1">Add Reference</h4>
-                  <p className="text-xs text-muted-foreground">
+                  <h4 className="font-semibold text-sm mb-1.5">Add Reference</h4>
+                  <p className="text-xs text-muted-foreground leading-relaxed">
                     Selected text: <span className="font-medium text-foreground">"{selectedText}"</span>
                   </p>
                 </div>
-                <div className="space-y-2">
+                <div className="space-y-3">
                   <div>
-                    <Label htmlFor="ref-note" className="text-xs">Note</Label>
+                    <Label htmlFor="ref-note" className="text-xs font-medium">Note</Label>
                     <Input
                       id="ref-note"
                       placeholder="Enter note or description..."
@@ -253,11 +253,11 @@ export function RichTextEditor({
                           addReference()
                         }
                       }}
-                      className="text-sm mt-1"
+                      className="text-sm mt-1.5 rounded-lg"
                     />
                   </div>
                   <div>
-                    <Label htmlFor="ref-url" className="text-xs">URL (optional)</Label>
+                    <Label htmlFor="ref-url" className="text-xs font-medium">URL (optional)</Label>
                     <Input
                       id="ref-url"
                       placeholder="https://example.com"
@@ -269,11 +269,11 @@ export function RichTextEditor({
                           addReference()
                         }
                       }}
-                      className="text-sm mt-1"
+                      className="text-sm mt-1.5 rounded-lg"
                     />
                   </div>
                 </div>
-                <div className="flex justify-end gap-2">
+                <div className="flex justify-end gap-2 pt-2">
                   <Button
                     type="button"
                     variant="ghost"
@@ -284,6 +284,7 @@ export function RichTextEditor({
                       setReferenceUrl('')
                       setSelectedText('')
                     }}
+                    className="rounded-full"
                   >
                     Cancel
                   </Button>
@@ -292,7 +293,7 @@ export function RichTextEditor({
                     size="sm"
                     onClick={addReference}
                     disabled={!referenceText.trim()}
-                    className="bg-accent hover:bg-accent/90 text-accent-foreground"
+                    className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
                   >
                     Add
                   </Button>
@@ -342,27 +343,42 @@ export function RichTextEditor({
         [contenteditable] .reference-text {
           position: relative;
           color: oklch(0.391 0.098 142.5);
-          text-decoration: underline;
-          text-decoration-style: dotted;
-          text-underline-offset: 4px;
-          text-decoration-thickness: 1.5px;
-          text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
-          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
-          background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.1) 88%, oklch(0.391 0.098 142.5 / 0.1) 100%);
-          padding: 2px 4px;
-          border-radius: 3px;
           cursor: help;
+          text-decoration: none;
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+          display: inline;
+          background: linear-gradient(to right, oklch(0.391 0.098 142.5 / 0.15) 0%, oklch(0.391 0.098 142.5 / 0.15) 100%);
+          background-size: 0% 2px;
+          background-repeat: no-repeat;
+          background-position: left bottom;
+          padding: 2px 6px;
+          margin: 0 1px;
+          border-radius: 4px;
           box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
         }
         
+        [contenteditable] .reference-text::before {
+          content: '';
+          position: absolute;
+          inset: 0;
+          background: oklch(0.391 0.098 142.5 / 0.08);
+          border-radius: 4px;
+          opacity: 1;
+          transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        
         [contenteditable] .reference-text:hover {
-          color: oklch(0.28 0.14 142.5);
-          text-decoration-color: oklch(0.28 0.14 142.5);
-          text-decoration-style: solid;
-          text-decoration-thickness: 2px;
-          background: linear-gradient(to bottom, transparent 0%, transparent 85%, oklch(0.391 0.098 142.5 / 0.25) 85%, oklch(0.391 0.098 142.5 / 0.25) 100%);
-          box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 4px 16px oklch(0.391 0.098 142.5 / 0.2);
+          color: oklch(0.25 0.15 142.5);
+          background-size: 100% 2px;
+          box-shadow: 
+            0 0 0 0 oklch(0.391 0.098 142.5 / 0),
+            0 2px 8px oklch(0.391 0.098 142.5 / 0.15),
+            0 8px 24px oklch(0.391 0.098 142.5 / 0.1);
           transform: translateY(-1px);
+        }
+        
+        [contenteditable] .reference-text:hover::before {
+          background: oklch(0.391 0.098 142.5 / 0.15);
         }
         
         [contenteditable] .reference-text[data-ref-url] {
@@ -370,11 +386,16 @@ export function RichTextEditor({
         }
         
         [contenteditable] .reference-text[data-ref-url]:hover {
-          color: oklch(0.25 0.15 142.5);
-          text-decoration-thickness: 2.5px;
-          box-shadow: 0 0 0 8px oklch(0.391 0.098 142.5 / 0.15), 0 6px 20px oklch(0.391 0.098 142.5 / 0.25);
-          background: linear-gradient(to bottom, transparent 0%, transparent 83%, oklch(0.391 0.098 142.5 / 0.35) 83%, oklch(0.391 0.098 142.5 / 0.35) 100%);
+          color: oklch(0.22 0.16 142.5);
+          box-shadow: 
+            0 0 0 0 oklch(0.391 0.098 142.5 / 0),
+            0 3px 12px oklch(0.391 0.098 142.5 / 0.2),
+            0 10px 32px oklch(0.391 0.098 142.5 / 0.15);
           transform: translateY(-1.5px);
+        }
+        
+        [contenteditable] .reference-text[data-ref-url]:hover::before {
+          background: oklch(0.391 0.098 142.5 / 0.2);
         }
       `}</style>
     </div>
