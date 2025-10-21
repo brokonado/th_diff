@@ -2,9 +2,8 @@ import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Textarea } from '@/components/ui/textarea'
-import { Card } from '@/components/ui/card'
+import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
-import { ScrollArea } from '@/components/ui/scroll-area'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -15,268 +14,396 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { Toaster } from '@/components/ui/sonner'
-import { Plus, PencilSimple, Trash, FloppyDisk, X, Note } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, Article, DotsThree, User } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 
 interface Post {
   id: string
+  title: string
   content: string
   createdAt: number
   updatedAt: number
+  readTime: number
 }
 
 function App() {
-  const [posts, setPosts] = useKV<Post[]>('text-posts', [])
+  const [posts, setPosts] = useKV<Post[]>('medium-posts', [])
+  const [currentTitle, setCurrentTitle] = useState('')
   const [currentContent, setCurrentContent] = useState('')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
+  const [isWriting, setIsWriting] = useState(false)
+  const [selectedPost, setSelectedPost] = useState<Post | null>(null)
 
-  const handleSave = () => {
+  const calculateReadTime = (text: string): number => {
+    const wordsPerMinute = 200
+    const wordCount = text.trim().split(/\s+/).length
+    return Math.max(1, Math.ceil(wordCount / wordsPerMinute))
+  }
+
+  const handlePublish = () => {
+    const trimmedTitle = currentTitle.trim()
     const trimmedContent = currentContent.trim()
     
-    if (!trimmedContent) {
-      toast.error('Please write something before saving')
+    if (!trimmedTitle || !trimmedContent) {
+      toast.error('Please add both a title and content')
       return
     }
+
+    const readTime = calculateReadTime(trimmedContent)
 
     if (editingId) {
       setPosts((currentPosts) =>
         (currentPosts || []).map((post) =>
           post.id === editingId
-            ? { ...post, content: trimmedContent, updatedAt: Date.now() }
+            ? { ...post, title: trimmedTitle, content: trimmedContent, updatedAt: Date.now(), readTime }
             : post
         )
       )
-      toast.success('Post updated')
+      toast.success('Story updated')
     } else {
       const newPost: Post = {
         id: Date.now().toString(),
+        title: trimmedTitle,
         content: trimmedContent,
         createdAt: Date.now(),
         updatedAt: Date.now(),
+        readTime,
       }
       setPosts((currentPosts) => [newPost, ...(currentPosts || [])])
-      toast.success('Post saved')
+      toast.success('Story published')
     }
 
+    setCurrentTitle('')
     setCurrentContent('')
     setEditingId(null)
+    setIsWriting(false)
   }
 
   const handleEdit = (post: Post) => {
+    setCurrentTitle(post.title)
     setCurrentContent(post.content)
     setEditingId(post.id)
-    window.scrollTo({ top: 0, behavior: 'smooth' })
+    setIsWriting(true)
+    setSelectedPost(null)
   }
 
   const handleDelete = (id: string) => {
     setPosts((currentPosts) => (currentPosts || []).filter((post) => post.id !== id))
     setDeleteId(null)
-    toast.success('Post deleted')
+    setSelectedPost(null)
+    toast.success('Story deleted')
   }
 
   const handleCancel = () => {
+    setCurrentTitle('')
     setCurrentContent('')
     setEditingId(null)
+    setIsWriting(false)
   }
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp)
-    const now = new Date()
-    const diffInHours = (now.getTime() - date.getTime()) / (1000 * 60 * 60)
-
-    if (diffInHours < 24) {
-      return date.toLocaleTimeString('en-US', { 
-        hour: 'numeric', 
-        minute: '2-digit',
-        hour12: true 
-      })
-    } else if (diffInHours < 168) {
-      return date.toLocaleDateString('en-US', { 
-        weekday: 'short',
-        hour: 'numeric',
-        minute: '2-digit'
-      })
-    } else {
-      return date.toLocaleDateString('en-US', { 
-        month: 'short', 
-        day: 'numeric',
-        year: date.getFullYear() !== now.getFullYear() ? 'numeric' : undefined
-      })
-    }
+    return date.toLocaleDateString('en-US', { 
+      month: 'short', 
+      day: 'numeric',
+      year: 'numeric'
+    })
   }
 
-  const getCharCount = (text: string) => {
-    return text.length
+  const getExcerpt = (content: string, maxLength: number = 150) => {
+    if (content.length <= maxLength) return content
+    return content.slice(0, maxLength).trim() + '...'
+  }
+
+  if (selectedPost) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Toaster position="top-center" />
+        
+        <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+          <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+            <button 
+              onClick={() => setSelectedPost(null)}
+              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-colors"
+            >
+              Medium
+            </button>
+            <div className="flex items-center gap-3">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button variant="ghost" size="icon" className="rounded-full">
+                    <DotsThree size={24} weight="bold" />
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)}>
+                    <PencilSimple className="mr-2" />
+                    Edit story
+                  </DropdownMenuItem>
+                  <DropdownMenuItem 
+                    onClick={() => setDeleteId(selectedPost.id)}
+                    className="text-destructive"
+                  >
+                    <Trash className="mr-2" />
+                    Delete story
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
+          </div>
+        </header>
+
+        <article className="max-w-[680px] mx-auto px-6 py-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+          >
+            <h1 className="text-[42px] leading-[1.2] font-bold tracking-tight mb-4 font-serif">
+              {selectedPost.title}
+            </h1>
+            
+            <div className="flex items-center gap-3 mb-8">
+              <div className="w-11 h-11 rounded-full bg-muted flex items-center justify-center">
+                <User size={24} weight="fill" className="text-muted-foreground" />
+              </div>
+              <div className="flex flex-col">
+                <span className="text-sm font-medium">You</span>
+                <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                  <span>{formatDate(selectedPost.updatedAt)}</span>
+                  <span>·</span>
+                  <span>{selectedPost.readTime} min read</span>
+                </div>
+              </div>
+            </div>
+
+            <Separator className="mb-8" />
+
+            <div className="prose prose-lg max-w-none">
+              <p className="text-[21px] leading-[1.58] font-serif text-foreground/90 whitespace-pre-wrap">
+                {selectedPost.content}
+              </p>
+            </div>
+          </motion.div>
+        </article>
+
+        <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>Delete story?</AlertDialogTitle>
+              <AlertDialogDescription>
+                Deletion is not reversible, and the story will be completely deleted.
+              </AlertDialogDescription>
+            </AlertDialogHeader>
+            <AlertDialogFooter>
+              <AlertDialogCancel>Cancel</AlertDialogCancel>
+              <AlertDialogAction
+                onClick={() => deleteId && handleDelete(deleteId)}
+                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground"
+              >
+                Delete
+              </AlertDialogAction>
+            </AlertDialogFooter>
+          </AlertDialogContent>
+        </AlertDialog>
+      </div>
+    )
+  }
+
+  if (isWriting) {
+    return (
+      <div className="min-h-screen bg-background">
+        <Toaster position="top-center" />
+        
+        <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+          <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+            <button 
+              onClick={handleCancel}
+              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-colors"
+            >
+              Medium
+            </button>
+            <div className="flex items-center gap-3">
+              <Button 
+                onClick={handlePublish}
+                disabled={!currentTitle.trim() || !currentContent.trim()}
+                className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full px-4"
+                size="sm"
+              >
+                Publish
+              </Button>
+            </div>
+          </div>
+        </header>
+
+        <div className="max-w-[740px] mx-auto px-6 py-12">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="space-y-6"
+          >
+            <Input
+              value={currentTitle}
+              onChange={(e) => setCurrentTitle(e.target.value)}
+              placeholder="Title"
+              className="text-[42px] leading-[1.2] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-2 placeholder:text-muted-foreground/40 font-serif"
+            />
+            
+            <Textarea
+              value={currentContent}
+              onChange={(e) => setCurrentContent(e.target.value)}
+              placeholder="Tell your story..."
+              className="min-h-[400px] text-[21px] leading-[1.58] border-0 focus-visible:ring-0 px-0 resize-none placeholder:text-muted-foreground/40 font-serif"
+            />
+          </motion.div>
+        </div>
+      </div>
+    )
   }
 
   return (
     <div className="min-h-screen bg-background">
       <Toaster position="top-center" />
-      <div className="max-w-4xl mx-auto px-4 md:px-8 py-6 md:py-12">
-        <motion.header
-          initial={{ opacity: 0, y: -20 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-8 md:mb-12"
-        >
-          <h1 className="text-3xl md:text-4xl font-semibold text-foreground tracking-tight">
-            TextPost
+      
+      <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
+        <div className="max-w-[1400px] mx-auto px-6 h-14 flex items-center justify-between">
+          <h1 className="text-2xl font-serif font-semibold tracking-tight">
+            Medium
           </h1>
-          <p className="text-muted-foreground mt-2">Your personal writing space</p>
-        </motion.header>
+          <Button 
+            onClick={() => setIsWriting(true)}
+            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2"
+            size="sm"
+          >
+            <Plus size={18} weight="bold" />
+            Write
+          </Button>
+        </div>
+      </header>
 
-        <motion.div
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ delay: 0.1 }}
-        >
-          <Card className="p-6 mb-8 shadow-lg border-2 transition-all duration-300 hover:shadow-xl">
-            <div className="space-y-4">
-              <div className="flex items-center justify-between">
-                <h2 className="text-lg font-medium text-foreground">
-                  {editingId ? 'Edit Post' : 'New Post'}
-                </h2>
-                {currentContent && (
-                  <span className="text-sm text-muted-foreground">
-                    {getCharCount(currentContent)} characters
-                  </span>
-                )}
-              </div>
-              
-              <Textarea
-                id="post-content"
-                value={currentContent}
-                onChange={(e) => setCurrentContent(e.target.value)}
-                placeholder="What's on your mind?"
-                className="min-h-[150px] resize-none text-base leading-relaxed focus:ring-2 focus:ring-primary/20"
-                rows={6}
-              />
-              
-              <div className="flex gap-3 flex-wrap">
-                <Button
-                  onClick={handleSave}
-                  className="bg-primary hover:bg-primary/90 text-primary-foreground transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-                  disabled={!currentContent.trim()}
-                >
-                  <FloppyDisk className="mr-2" />
-                  {editingId ? 'Update' : 'Save Post'}
-                </Button>
-                
-                {editingId && (
-                  <Button
-                    onClick={handleCancel}
-                    variant="outline"
-                    className="transition-all duration-200 hover:scale-[1.02] active:scale-[0.98]"
-                  >
-                    <X className="mr-2" />
-                    Cancel
-                  </Button>
-                )}
-              </div>
-            </div>
-          </Card>
-        </motion.div>
-
-        <Separator className="my-8" />
-
+      <main className="max-w-[1400px] mx-auto px-6 py-12">
         {!posts || posts.length === 0 ? (
           <motion.div
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             transition={{ delay: 0.2 }}
-            className="text-center py-16"
+            className="text-center py-20"
           >
             <div className="flex justify-center mb-6">
-              <div className="p-6 bg-secondary/30 rounded-full">
-                <Note size={64} weight="duotone" className="text-primary" />
+              <div className="p-8 bg-muted/50 rounded-full">
+                <Article size={72} weight="duotone" className="text-muted-foreground" />
               </div>
             </div>
-            <h3 className="text-2xl font-medium text-foreground mb-3">
-              No posts yet
-            </h3>
-            <p className="text-muted-foreground mb-6 max-w-md mx-auto">
-              Start writing to capture your thoughts, ideas, and reflections.
-              Your posts will appear here.
+            <h2 className="text-3xl font-serif font-semibold mb-4">
+              Write and publish on Medium
+            </h2>
+            <p className="text-lg text-muted-foreground mb-8 max-w-md mx-auto">
+              Share your thinking, your expertise, and your stories to the people who follow you.
             </p>
             <Button
-              onClick={() => document.getElementById('post-content')?.focus()}
-              className="bg-accent hover:bg-accent/90 text-accent-foreground transition-all duration-200 hover:scale-[1.02]"
+              onClick={() => setIsWriting(true)}
+              className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-6 py-5 text-base"
             >
-              <Plus className="mr-2" />
-              Write Your First Post
+              <Plus className="mr-2" size={20} weight="bold" />
+              Start writing
             </Button>
           </motion.div>
         ) : (
-          <div className="space-y-6">
-            <h2 className="text-xl font-medium text-foreground">Your Posts</h2>
-            
-            <AnimatePresence mode="popLayout">
-              {(posts || []).map((post) => (
-                <motion.div
-                  key={post.id}
-                  initial={{ opacity: 0, scale: 0.95 }}
-                  animate={{ opacity: 1, scale: 1 }}
-                  exit={{ opacity: 0, scale: 0.95, height: 0 }}
-                  transition={{ duration: 0.2 }}
-                  layout
-                >
-                  <Card className="p-6 shadow-md hover:shadow-lg transition-all duration-300 hover:-translate-y-1">
-                    <div className="space-y-4">
-                      <ScrollArea className="max-h-[300px]">
-                        <p className="text-base leading-relaxed text-foreground whitespace-pre-wrap break-words">
-                          {post.content}
-                        </p>
-                      </ScrollArea>
-                      
-                      <div className="flex items-center justify-between pt-4 border-t border-border">
-                        <div className="flex flex-col gap-1">
-                          <span className="text-sm text-muted-foreground">
-                            {formatDate(post.updatedAt)}
-                          </span>
-                          <span className="text-xs text-muted-foreground">
-                            {getCharCount(post.content)} characters
-                          </span>
+          <div className="max-w-[1000px] mx-auto">
+            <div className="mb-8">
+              <h2 className="text-3xl font-serif font-semibold mb-2">Your stories</h2>
+              <p className="text-muted-foreground">Manage your published stories</p>
+            </div>
+
+            <div className="space-y-8">
+              <AnimatePresence mode="popLayout">
+                {(posts || []).map((post) => (
+                  <motion.article
+                    key={post.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, scale: 0.95 }}
+                    transition={{ duration: 0.2 }}
+                    layout
+                    className="group cursor-pointer"
+                    onClick={() => setSelectedPost(post)}
+                  >
+                    <div className="flex gap-8 pb-8 border-b border-border">
+                      <div className="flex-1">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center">
+                            <User size={14} weight="fill" className="text-muted-foreground" />
+                          </div>
+                          <span className="text-sm">You</span>
                         </div>
                         
-                        <div className="flex gap-2">
-                          <Button
-                            onClick={() => handleEdit(post)}
-                            variant="outline"
-                            size="sm"
-                            className="transition-all duration-200 hover:scale-[1.05] hover:bg-secondary"
-                          >
-                            <PencilSimple className="mr-1" />
-                            Edit
-                          </Button>
+                        <h3 className="text-2xl font-bold font-serif mb-2 group-hover:text-foreground/70 transition-colors line-clamp-2">
+                          {post.title}
+                        </h3>
+                        
+                        <p className="text-base text-muted-foreground mb-4 line-clamp-2">
+                          {getExcerpt(post.content)}
+                        </p>
+                        
+                        <div className="flex items-center justify-between">
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                            <span>{formatDate(post.updatedAt)}</span>
+                            <span>·</span>
+                            <span>{post.readTime} min read</span>
+                          </div>
                           
-                          <Button
-                            onClick={() => setDeleteId(post.id)}
-                            variant="outline"
-                            size="sm"
-                            className="transition-all duration-200 hover:scale-[1.05] hover:bg-destructive/10 hover:text-destructive hover:border-destructive"
-                          >
-                            <Trash className="mr-1" />
-                            Delete
-                          </Button>
+                          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+                            <Button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                handleEdit(post)
+                              }}
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 px-3"
+                            >
+                              <PencilSimple className="mr-1" size={16} />
+                              Edit
+                            </Button>
+                            
+                            <Button
+                              onClick={(e) => {
+                                e.stopPropagation()
+                                setDeleteId(post.id)
+                              }}
+                              variant="ghost"
+                              size="sm"
+                              className="h-8 px-3 text-destructive hover:text-destructive"
+                            >
+                              <Trash className="mr-1" size={16} />
+                              Delete
+                            </Button>
+                          </div>
                         </div>
                       </div>
                     </div>
-                  </Card>
-                </motion.div>
-              ))}
-            </AnimatePresence>
+                  </motion.article>
+                ))}
+              </AnimatePresence>
+            </div>
           </div>
         )}
-      </div>
+      </main>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent>
           <AlertDialogHeader>
-            <AlertDialogTitle>Are you sure?</AlertDialogTitle>
+            <AlertDialogTitle>Delete story?</AlertDialogTitle>
             <AlertDialogDescription>
-              This action cannot be undone. This will permanently delete your post.
+              Deletion is not reversible, and the story will be completely deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
