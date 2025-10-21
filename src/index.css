@@ -81,6 +81,26 @@
   color: oklch(0.35 0.11 142.5);
 }
 
+.reference-text {
+  position: relative;
+  color: oklch(0.391 0.098 142.5);
+  cursor: help;
+  text-decoration: underline;
+  text-decoration-style: dotted;
+  text-underline-offset: 3px;
+  text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
+  transition: all 0.15s ease;
+}
+
+.reference-text:hover {
+  color: oklch(0.35 0.11 142.5);
+  text-decoration-color: oklch(0.35 0.11 142.5);
+}
+
+.reference-text[data-ref-url] {
+  cursor: pointer;
+}
+
 .prose b,
 .prose strong {
   font-weight: 600;

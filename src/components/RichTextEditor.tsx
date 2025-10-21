@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { TextB, TextItalic, Asterisk } from '@phosphor-icons/react'
@@ -10,6 +11,7 @@ interface Reference {
   id: string
   number: number
   text: string
+  url?: string
   position: number
 }
 
@@ -32,8 +34,10 @@ export function RichTextEditor({
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const [referenceText, setReferenceText] = useState('')
+  const [referenceUrl, setReferenceUrl] = useState('')
   const [showReferencePopover, setShowReferencePopover] = useState(false)
   const [selectionRange, setSelectionRange] = useState<Range | null>(null)
+  const [selectedText, setSelectedText] = useState('')
 
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== value) {
@@ -74,31 +78,49 @@ export function RichTextEditor({
     if (!selection || selection.rangeCount === 0) return
 
     const range = selection.getRangeAt(0)
-    setSelectionRange(range)
+    const text = range.toString().trim()
+    
+    if (!text) {
+      return
+    }
+
+    setSelectedText(text)
+    setSelectionRange(range.cloneRange())
     setShowReferencePopover(true)
   }
 
   const addReference = () => {
-    if (!referenceText.trim() || !selectionRange) return
+    if (!referenceText.trim() || !selectionRange || !selectedText) return
 
-    const newNumber = references.length + 1
     const refId = `ref-${Date.now()}`
     
-    const sup = document.createElement('sup')
-    sup.className = 'reference-marker'
-    sup.setAttribute('data-ref-id', refId)
-    sup.contentEditable = 'false'
-    sup.style.cssText = 'color: oklch(0.391 0.098 142.5); cursor: pointer; font-weight: 600; margin: 0 1px;'
-    sup.textContent = `[${newNumber}]`
+    const span = document.createElement('span')
+    span.className = 'reference-text'
+    span.setAttribute('data-ref-id', refId)
+    span.setAttribute('data-ref-note', referenceText)
+    if (referenceUrl.trim()) {
+      span.setAttribute('data-ref-url', referenceUrl)
+    }
+    span.style.cssText = `
+      color: oklch(0.391 0.098 142.5);
+      cursor: help;
+      text-decoration: underline;
+      text-decoration-style: dotted;
+      text-underline-offset: 3px;
+      text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
+    `
+    span.textContent = selectedText
 
     try {
-      selectionRange.insertNode(sup)
+      selectionRange.deleteContents()
+      selectionRange.insertNode(span)
       selectionRange.collapse(false)
       
       const newRef: Reference = {
         id: refId,
-        number: newNumber,
+        number: references.length + 1,
         text: referenceText,
+        url: referenceUrl.trim() || undefined,
         position: 0,
       }
       
@@ -109,6 +131,8 @@ export function RichTextEditor({
       }
 
       setReferenceText('')
+      setReferenceUrl('')
+      setSelectedText('')
       setShowReferencePopover(false)
       setSelectionRange(null)
       
@@ -131,9 +155,13 @@ export function RichTextEditor({
   useEffect(() => {
     const handleClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement
-      if (target.classList.contains('reference-marker')) {
-        e.preventDefault()
-        e.stopPropagation()
+      if (target.classList.contains('reference-text')) {
+        const url = target.getAttribute('data-ref-url')
+        if (url) {
+          e.preventDefault()
+          e.stopPropagation()
+          window.open(url, '_blank', 'noopener,noreferrer')
+        }
       }
     }
 
@@ -215,21 +243,43 @@ export function RichTextEditor({
                 <div>
                   <h4 className="font-medium text-sm mb-1">Add Reference</h4>
                   <p className="text-xs text-muted-foreground">
-                    Add a note or reference that appears on hover
+                    Selected text: <span className="font-medium text-foreground">"{selectedText}"</span>
                   </p>
                 </div>
-                <Input
-                  placeholder="Enter reference text..."
-                  value={referenceText}
-                  onChange={(e) => setReferenceText(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') {
-                      e.preventDefault()
-                      addReference()
-                    }
-                  }}
-                  className="text-sm"
-                />
+                <div className="space-y-2">
+                  <div>
+                    <Label htmlFor="ref-note" className="text-xs">Note</Label>
+                    <Input
+                      id="ref-note"
+                      placeholder="Enter note or description..."
+                      value={referenceText}
+                      onChange={(e) => setReferenceText(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' && !e.shiftKey) {
+                          e.preventDefault()
+                          addReference()
+                        }
+                      }}
+                      className="text-sm mt-1"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="ref-url" className="text-xs">URL (optional)</Label>
+                    <Input
+                      id="ref-url"
+                      placeholder="https://example.com"
+                      value={referenceUrl}
+                      onChange={(e) => setReferenceUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          addReference()
+                        }
+                      }}
+                      className="text-sm mt-1"
+                    />
+                  </div>
+                </div>
                 <div className="flex justify-end gap-2">
                   <Button
                     type="button"
@@ -238,6 +288,8 @@ export function RichTextEditor({
                     onClick={() => {
                       setShowReferencePopover(false)
                       setReferenceText('')
+                      setReferenceUrl('')
+                      setSelectedText('')
                     }}
                   >
                     Cancel
@@ -293,6 +345,15 @@ export function RichTextEditor({
         [contenteditable] em {
           font-style: italic;
         }
+        
+        .reference-text {
+          position: relative;
+        }
+        
+        .reference-text:hover {
+          color: oklch(0.35 0.11 142.5) !important;
+          text-decoration-color: oklch(0.35 0.11 142.5) !important;
+        }
       `}</style>
 
       <ReferenceTooltips references={references} />
@@ -310,20 +371,5 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
     })
   }, [references])
 
-  return (
-    <>
-      {references.map((ref) => (
-        <TooltipProvider key={ref.id}>
-          <Tooltip>
-            <TooltipTrigger asChild>
-              <span data-tooltip-ref={ref.id} style={{ display: 'none' }} />
-            </TooltipTrigger>
-            <TooltipContent side="top" className="max-w-xs">
-              <p className="text-sm">{ref.text}</p>
-            </TooltipContent>
-          </Tooltip>
-        </TooltipProvider>
-      ))}
-    </>
-  )
+  return null
 }

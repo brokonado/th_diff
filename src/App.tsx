@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,12 +19,6 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { Plus, PencilSimple, Trash, Article, DotsThree, User } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -35,6 +29,7 @@ interface Reference {
   id: string
   number: number
   text: string
+  url?: string
   position: number
 }
 
@@ -158,23 +153,28 @@ function App() {
   }
 
   const RenderContent = ({ html, references }: { html: string; references: Reference[] }) => {
+    useEffect(() => {
+      const handleClick = (e: MouseEvent) => {
+        const target = e.target as HTMLElement
+        if (target.classList.contains('reference-text')) {
+          const url = target.getAttribute('data-ref-url')
+          if (url) {
+            e.preventDefault()
+            e.stopPropagation()
+            window.open(url, '_blank', 'noopener,noreferrer')
+          }
+        }
+      }
+
+      document.addEventListener('click', handleClick)
+      return () => document.removeEventListener('click', handleClick)
+    }, [])
+
     return (
-      <TooltipProvider>
-        <div 
-          className="prose prose-lg max-w-none text-[21px] leading-[1.58] font-serif text-foreground/90"
-          dangerouslySetInnerHTML={{ __html: html }}
-          onMouseOver={(e) => {
-            const target = e.target as HTMLElement
-            if (target.classList.contains('reference-marker')) {
-              const refId = target.getAttribute('data-ref-id')
-              const ref = references.find(r => r.id === refId)
-              if (ref) {
-                target.setAttribute('title', ref.text)
-              }
-            }
-          }}
-        />
-      </TooltipProvider>
+      <div 
+        className="prose prose-lg max-w-none text-[21px] leading-[1.58] font-serif text-foreground/90"
+        dangerouslySetInnerHTML={{ __html: html }}
+      />
     )
   }
 
