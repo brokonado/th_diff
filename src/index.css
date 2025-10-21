@@ -93,19 +93,22 @@
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
   text-decoration-color: oklch(0.391 0.098 142.5 / 0.4);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
   display: inline;
   background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.08) 88%, oklch(0.391 0.098 142.5 / 0.08) 100%);
   padding: 2px 1px;
   border-radius: 2px;
+  box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
 }
 
 .reference-text:hover {
-  color: oklch(0.32 0.12 142.5);
-  text-decoration-color: oklch(0.32 0.12 142.5 / 0.8);
+  color: oklch(0.3 0.13 142.5);
+  text-decoration-color: oklch(0.3 0.13 142.5 / 0.9);
   text-decoration-style: solid;
-  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.18) 88%, oklch(0.391 0.098 142.5 / 0.18) 100%);
-  text-shadow: 0 0 8px oklch(0.391 0.098 142.5 / 0.12);
+  text-decoration-thickness: 2px;
+  background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.2) 86%, oklch(0.391 0.098 142.5 / 0.2) 100%);
+  box-shadow: 0 0 0 4px oklch(0.391 0.098 142.5 / 0.08), 0 2px 8px oklch(0.391 0.098 142.5 / 0.15);
+  transform: translateY(-1px);
 }
 
 .reference-text[data-ref-url] {
@@ -113,9 +116,10 @@
 }
 
 .reference-text[data-ref-url]:hover {
-  text-decoration-style: solid;
+  color: oklch(0.28 0.14 142.5);
   text-decoration-thickness: 2px;
-  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.25) 88%, oklch(0.391 0.098 142.5 / 0.25) 100%);
+  background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.28) 86%, oklch(0.391 0.098 142.5 / 0.28) 100%);
+  box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 3px 12px oklch(0.391 0.098 142.5 / 0.2);
 }
 
 .prose b,

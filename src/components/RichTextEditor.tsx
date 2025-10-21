@@ -4,8 +4,9 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { TextB, TextItalic, Asterisk } from '@phosphor-icons/react'
+import { TextB, TextItalic, Asterisk, ArrowSquareOut } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
+import { motion, AnimatePresence } from 'framer-motion'
 
 interface Reference {
   id: string
@@ -100,15 +101,8 @@ export function RichTextEditor({
     span.setAttribute('data-ref-note', referenceText)
     if (referenceUrl.trim()) {
       span.setAttribute('data-ref-url', referenceUrl)
+      span.style.cursor = 'pointer'
     }
-    span.style.cssText = `
-      color: oklch(0.391 0.098 142.5);
-      cursor: help;
-      text-decoration: underline;
-      text-decoration-style: dotted;
-      text-underline-offset: 3px;
-      text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
-    `
     span.textContent = selectedText
 
     try {
@@ -346,13 +340,40 @@ export function RichTextEditor({
           font-style: italic;
         }
         
-        .reference-text {
+        [contenteditable] .reference-text {
           position: relative;
+          color: oklch(0.391 0.098 142.5);
+          text-decoration: underline;
+          text-decoration-style: dotted;
+          text-underline-offset: 4px;
+          text-decoration-thickness: 1.5px;
+          text-decoration-color: oklch(0.391 0.098 142.5 / 0.4);
+          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+          background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.08) 88%, oklch(0.391 0.098 142.5 / 0.08) 100%);
+          padding: 2px 1px;
+          border-radius: 2px;
+          cursor: help;
+          box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
         }
         
-        .reference-text:hover {
-          color: oklch(0.35 0.11 142.5) !important;
-          text-decoration-color: oklch(0.35 0.11 142.5) !important;
+        [contenteditable] .reference-text:hover {
+          color: oklch(0.3 0.13 142.5);
+          text-decoration-color: oklch(0.3 0.13 142.5 / 0.9);
+          text-decoration-style: solid;
+          text-decoration-thickness: 2px;
+          background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.2) 86%, oklch(0.391 0.098 142.5 / 0.2) 100%);
+          box-shadow: 0 0 0 4px oklch(0.391 0.098 142.5 / 0.08), 0 2px 8px oklch(0.391 0.098 142.5 / 0.15);
+          transform: translateY(-1px);
+        }
+        
+        [contenteditable] .reference-text[data-ref-url] {
+          cursor: pointer;
+        }
+        
+        [contenteditable] .reference-text[data-ref-url]:hover {
+          color: oklch(0.28 0.14 142.5);
+          box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 3px 12px oklch(0.391 0.098 142.5 / 0.2);
+          background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.28) 86%, oklch(0.391 0.098 142.5 / 0.28) 100%);
         }
       `}</style>
 
@@ -362,14 +383,75 @@ export function RichTextEditor({
 }
 
 function ReferenceTooltips({ references }: { references: Reference[] }) {
-  useEffect(() => {
-    references.forEach((ref) => {
-      const marker = document.querySelector(`[data-ref-id="${ref.id}"]`)
-      if (marker) {
-        marker.setAttribute('title', ref.text)
-      }
-    })
-  }, [references])
+  const [hoveredRef, setHoveredRef] = useState<{ id: string; text: string; url?: string; rect: DOMRect } | null>(null)
 
-  return null
+  useEffect(() => {
+    const handleMouseEnter = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.classList.contains('reference-text')) {
+        const refId = target.getAttribute('data-ref-id')
+        const refNote = target.getAttribute('data-ref-note')
+        const refUrl = target.getAttribute('data-ref-url')
+        
+        if (refId && refNote) {
+          const rect = target.getBoundingClientRect()
+          setHoveredRef({
+            id: refId,
+            text: refNote,
+            url: refUrl || undefined,
+            rect,
+          })
+        }
+      }
+    }
+
+    const handleMouseLeave = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.classList.contains('reference-text')) {
+        setHoveredRef(null)
+      }
+    }
+
+    document.addEventListener('mouseenter', handleMouseEnter, true)
+    document.addEventListener('mouseleave', handleMouseLeave, true)
+
+    return () => {
+      document.removeEventListener('mouseenter', handleMouseEnter, true)
+      document.removeEventListener('mouseleave', handleMouseLeave, true)
+    }
+  }, [])
+
+  return (
+    <AnimatePresence>
+      {hoveredRef && (
+        <motion.div
+          initial={{ opacity: 0, y: -8, scale: 0.96 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          exit={{ opacity: 0, y: -8, scale: 0.96 }}
+          transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+          className="fixed z-[9999] pointer-events-none"
+          style={{
+            left: hoveredRef.rect.left + hoveredRef.rect.width / 2,
+            top: hoveredRef.rect.top - 8,
+            transform: 'translate(-50%, -100%)',
+          }}
+        >
+          <div className="bg-foreground text-background px-3 py-2 rounded-lg shadow-lg max-w-xs">
+            <div className="text-sm font-medium leading-snug">
+              {hoveredRef.text}
+            </div>
+            {hoveredRef.url && (
+              <div className="flex items-center gap-1 mt-1.5 text-xs opacity-80">
+                <ArrowSquareOut size={12} weight="bold" />
+                <span className="truncate max-w-[240px]">{hoveredRef.url}</span>
+              </div>
+            )}
+            <div 
+              className="absolute left-1/2 -translate-x-1/2 -bottom-1 w-2 h-2 bg-foreground rotate-45"
+            />
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  )
 }
