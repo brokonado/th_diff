@@ -4,9 +4,8 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { TextB, TextItalic, Asterisk, ArrowSquareOut } from '@phosphor-icons/react'
+import { TextB, TextItalic, Asterisk } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
-import { motion, AnimatePresence } from 'framer-motion'
 
 interface Reference {
   id: string
@@ -347,22 +346,22 @@ export function RichTextEditor({
           text-decoration-style: dotted;
           text-underline-offset: 4px;
           text-decoration-thickness: 1.5px;
-          text-decoration-color: oklch(0.391 0.098 142.5 / 0.4);
-          transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-          background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.08) 88%, oklch(0.391 0.098 142.5 / 0.08) 100%);
-          padding: 2px 1px;
-          border-radius: 2px;
+          text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
+          transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
+          background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.1) 88%, oklch(0.391 0.098 142.5 / 0.1) 100%);
+          padding: 2px 4px;
+          border-radius: 3px;
           cursor: help;
           box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
         }
         
         [contenteditable] .reference-text:hover {
-          color: oklch(0.3 0.13 142.5);
-          text-decoration-color: oklch(0.3 0.13 142.5 / 0.9);
+          color: oklch(0.28 0.14 142.5);
+          text-decoration-color: oklch(0.28 0.14 142.5);
           text-decoration-style: solid;
           text-decoration-thickness: 2px;
-          background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.2) 86%, oklch(0.391 0.098 142.5 / 0.2) 100%);
-          box-shadow: 0 0 0 4px oklch(0.391 0.098 142.5 / 0.08), 0 2px 8px oklch(0.391 0.098 142.5 / 0.15);
+          background: linear-gradient(to bottom, transparent 0%, transparent 85%, oklch(0.391 0.098 142.5 / 0.25) 85%, oklch(0.391 0.098 142.5 / 0.25) 100%);
+          box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 4px 16px oklch(0.391 0.098 142.5 / 0.2);
           transform: translateY(-1px);
         }
         
@@ -371,118 +370,13 @@ export function RichTextEditor({
         }
         
         [contenteditable] .reference-text[data-ref-url]:hover {
-          color: oklch(0.28 0.14 142.5);
-          box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 3px 12px oklch(0.391 0.098 142.5 / 0.2);
-          background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.28) 86%, oklch(0.391 0.098 142.5 / 0.28) 100%);
+          color: oklch(0.25 0.15 142.5);
+          text-decoration-thickness: 2.5px;
+          box-shadow: 0 0 0 8px oklch(0.391 0.098 142.5 / 0.15), 0 6px 20px oklch(0.391 0.098 142.5 / 0.25);
+          background: linear-gradient(to bottom, transparent 0%, transparent 83%, oklch(0.391 0.098 142.5 / 0.35) 83%, oklch(0.391 0.098 142.5 / 0.35) 100%);
+          transform: translateY(-1.5px);
         }
       `}</style>
-
-      <ReferenceTooltips references={references} />
     </div>
-  )
-}
-
-function ReferenceTooltips({ references }: { references: Reference[] }) {
-  const [hoveredRef, setHoveredRef] = useState<{ id: string; text: string; url?: string; rect: DOMRect } | null>(null)
-  const tooltipRef = useRef<HTMLDivElement>(null)
-  const hideTimeoutRef = useRef<number | null>(null)
-
-  const showTooltip = (id: string, text: string, url: string | undefined, rect: DOMRect) => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current)
-      hideTimeoutRef.current = null
-    }
-    setHoveredRef({ id, text, url, rect })
-  }
-
-  const hideTooltip = () => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current)
-    }
-    hideTimeoutRef.current = window.setTimeout(() => {
-      setHoveredRef(null)
-    }, 100)
-  }
-
-  const cancelHide = () => {
-    if (hideTimeoutRef.current) {
-      clearTimeout(hideTimeoutRef.current)
-      hideTimeoutRef.current = null
-    }
-  }
-
-  useEffect(() => {
-    const handleMouseOver = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      if (target.classList.contains('reference-text')) {
-        const refId = target.getAttribute('data-ref-id')
-        const refNote = target.getAttribute('data-ref-note')
-        const refUrl = target.getAttribute('data-ref-url')
-        
-        if (refId && refNote) {
-          const rect = target.getBoundingClientRect()
-          showTooltip(refId, refNote, refUrl || undefined, rect)
-        }
-      }
-    }
-
-    const handleMouseOut = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      const relatedTarget = e.relatedTarget as HTMLElement
-      
-      if (target.classList.contains('reference-text')) {
-        if (!relatedTarget || (!relatedTarget.classList?.contains('reference-text') && !relatedTarget.closest('.reference-tooltip'))) {
-          hideTooltip()
-        }
-      }
-    }
-
-    document.addEventListener('mouseover', handleMouseOver)
-    document.addEventListener('mouseout', handleMouseOut)
-
-    return () => {
-      document.removeEventListener('mouseover', handleMouseOver)
-      document.removeEventListener('mouseout', handleMouseOut)
-      if (hideTimeoutRef.current) {
-        clearTimeout(hideTimeoutRef.current)
-      }
-    }
-  }, [])
-
-  return (
-    <AnimatePresence>
-      {hoveredRef && (
-        <motion.div
-          ref={tooltipRef}
-          initial={{ opacity: 0, y: -8, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: -8, scale: 0.96 }}
-          transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-          className="fixed z-[9999] reference-tooltip"
-          onMouseEnter={cancelHide}
-          onMouseLeave={hideTooltip}
-          style={{
-            left: hoveredRef.rect.left + hoveredRef.rect.width / 2,
-            top: hoveredRef.rect.top - 8,
-            transform: 'translate(-50%, -100%)',
-          }}
-        >
-          <div className="bg-foreground text-background px-3 py-2 rounded-lg shadow-lg max-w-xs">
-            <div className="text-sm font-medium leading-snug">
-              {hoveredRef.text}
-            </div>
-            {hoveredRef.url && (
-              <div className="flex items-center gap-1 mt-1.5 text-xs opacity-80">
-                <ArrowSquareOut size={12} weight="bold" />
-                <span className="truncate max-w-[240px]">{hoveredRef.url}</span>
-              </div>
-            )}
-            <div 
-              className="absolute left-1/2 -translate-x-1/2 -bottom-1 w-2 h-2 bg-foreground rotate-45"
-            />
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
   )
 }

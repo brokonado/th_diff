@@ -24,6 +24,7 @@ import { Plus, PencilSimple, Trash, Article, DotsThree, User } from '@phosphor-i
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/RichTextEditor'
+import { ReferenceTooltipProvider } from '@/components/ReferenceTooltip'
 
 interface Reference {
   id: string
@@ -181,6 +182,7 @@ function App() {
   if (selectedPost) {
     return (
       <div className="min-h-screen bg-background">
+        <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
         <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -271,6 +273,7 @@ function App() {
   if (isWriting) {
     return (
       <div className="min-h-screen bg-background">
+        <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
         <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">
@@ -322,6 +325,7 @@ function App() {
 
   return (
     <div className="min-h-screen bg-background">
+      <ReferenceTooltipProvider />
       <Toaster position="top-center" />
       
       <header className="sticky top-0 z-50 bg-background/80 backdrop-blur-md border-b border-border">

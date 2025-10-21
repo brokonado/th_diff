@@ -74,14 +74,14 @@
   font-weight: 600;
   margin: 0 2px;
   user-select: none;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   display: inline-block;
 }
 
 .reference-marker:hover {
-  color: oklch(0.32 0.12 142.5);
-  transform: translateY(-1px) scale(1.05);
-  text-shadow: 0 1px 3px oklch(0.391 0.098 142.5 / 0.15);
+  color: oklch(0.28 0.14 142.5);
+  transform: translateY(-2px) scale(1.1);
+  text-shadow: 0 2px 8px oklch(0.391 0.098 142.5 / 0.3);
 }
 
 .reference-text {
@@ -92,22 +92,22 @@
   text-decoration-style: dotted;
   text-underline-offset: 4px;
   text-decoration-thickness: 1.5px;
-  text-decoration-color: oklch(0.391 0.098 142.5 / 0.4);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
+  transition: all 0.25s cubic-bezier(0.16, 1, 0.3, 1);
   display: inline;
-  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.08) 88%, oklch(0.391 0.098 142.5 / 0.08) 100%);
-  padding: 2px 1px;
-  border-radius: 2px;
+  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.1) 88%, oklch(0.391 0.098 142.5 / 0.1) 100%);
+  padding: 2px 4px;
+  border-radius: 3px;
   box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
 }
 
 .reference-text:hover {
-  color: oklch(0.3 0.13 142.5);
-  text-decoration-color: oklch(0.3 0.13 142.5 / 0.9);
+  color: oklch(0.28 0.14 142.5);
+  text-decoration-color: oklch(0.28 0.14 142.5);
   text-decoration-style: solid;
   text-decoration-thickness: 2px;
-  background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.2) 86%, oklch(0.391 0.098 142.5 / 0.2) 100%);
-  box-shadow: 0 0 0 4px oklch(0.391 0.098 142.5 / 0.08), 0 2px 8px oklch(0.391 0.098 142.5 / 0.15);
+  background: linear-gradient(to bottom, transparent 0%, transparent 85%, oklch(0.391 0.098 142.5 / 0.25) 85%, oklch(0.391 0.098 142.5 / 0.25) 100%);
+  box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 4px 16px oklch(0.391 0.098 142.5 / 0.2);
   transform: translateY(-1px);
 }
 
@@ -116,10 +116,11 @@
 }
 
 .reference-text[data-ref-url]:hover {
-  color: oklch(0.28 0.14 142.5);
-  text-decoration-thickness: 2px;
-  background: linear-gradient(to bottom, transparent 0%, transparent 86%, oklch(0.391 0.098 142.5 / 0.28) 86%, oklch(0.391 0.098 142.5 / 0.28) 100%);
-  box-shadow: 0 0 0 6px oklch(0.391 0.098 142.5 / 0.12), 0 3px 12px oklch(0.391 0.098 142.5 / 0.2);
+  color: oklch(0.25 0.15 142.5);
+  text-decoration-thickness: 2.5px;
+  background: linear-gradient(to bottom, transparent 0%, transparent 83%, oklch(0.391 0.098 142.5 / 0.35) 83%, oklch(0.391 0.098 142.5 / 0.35) 100%);
+  box-shadow: 0 0 0 8px oklch(0.391 0.098 142.5 / 0.15), 0 6px 20px oklch(0.391 0.098 142.5 / 0.25);
+  transform: translateY(-1.5px);
 }
 
 .prose b,
