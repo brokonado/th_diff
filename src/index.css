@@ -72,13 +72,16 @@
   color: oklch(0.391 0.098 142.5);
   cursor: help;
   font-weight: 600;
-  margin: 0 1px;
+  margin: 0 2px;
   user-select: none;
-  transition: color 0.15s ease;
+  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline-block;
 }
 
 .reference-marker:hover {
-  color: oklch(0.35 0.11 142.5);
+  color: oklch(0.32 0.12 142.5);
+  transform: translateY(-1px) scale(1.05);
+  text-shadow: 0 1px 3px oklch(0.391 0.098 142.5 / 0.15);
 }
 
 .reference-text {
@@ -87,18 +90,32 @@
   cursor: help;
   text-decoration: underline;
   text-decoration-style: dotted;
-  text-underline-offset: 3px;
-  text-decoration-color: oklch(0.391 0.098 142.5 / 0.5);
-  transition: all 0.15s ease;
+  text-underline-offset: 4px;
+  text-decoration-thickness: 1.5px;
+  text-decoration-color: oklch(0.391 0.098 142.5 / 0.4);
+  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
+  display: inline;
+  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.08) 88%, oklch(0.391 0.098 142.5 / 0.08) 100%);
+  padding: 2px 1px;
+  border-radius: 2px;
 }
 
 .reference-text:hover {
-  color: oklch(0.35 0.11 142.5);
-  text-decoration-color: oklch(0.35 0.11 142.5);
+  color: oklch(0.32 0.12 142.5);
+  text-decoration-color: oklch(0.32 0.12 142.5 / 0.8);
+  text-decoration-style: solid;
+  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.18) 88%, oklch(0.391 0.098 142.5 / 0.18) 100%);
+  text-shadow: 0 0 8px oklch(0.391 0.098 142.5 / 0.12);
 }
 
 .reference-text[data-ref-url] {
   cursor: pointer;
+}
+
+.reference-text[data-ref-url]:hover {
+  text-decoration-style: solid;
+  text-decoration-thickness: 2px;
+  background: linear-gradient(to bottom, transparent 0%, transparent 88%, oklch(0.391 0.098 142.5 / 0.25) 88%, oklch(0.391 0.098 142.5 / 0.25) 100%);
 }
 
 .prose b,
