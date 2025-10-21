@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
-import { Textarea } from '@/components/ui/textarea'
 import { Input } from '@/components/ui/input'
 import { Separator } from '@/components/ui/separator'
 import {
@@ -20,10 +19,24 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
+import {
+  Tooltip,
+  TooltipContent,
+  TooltipProvider,
+  TooltipTrigger,
+} from '@/components/ui/tooltip'
 import { Toaster } from '@/components/ui/sonner'
 import { Plus, PencilSimple, Trash, Article, DotsThree, User } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
+import { RichTextEditor } from '@/components/RichTextEditor'
+
+interface Reference {
+  id: string
+  number: number
+  text: string
+  position: number
+}
 
 interface Post {
   id: string
@@ -32,12 +45,14 @@ interface Post {
   createdAt: number
   updatedAt: number
   readTime: number
+  references: Reference[]
 }
 
 function App() {
   const [posts, setPosts] = useKV<Post[]>('medium-posts', [])
   const [currentTitle, setCurrentTitle] = useState('')
   const [currentContent, setCurrentContent] = useState('')
+  const [currentReferences, setCurrentReferences] = useState<Reference[]>([])
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
@@ -45,26 +60,37 @@ function App() {
 
   const calculateReadTime = (text: string): number => {
     const wordsPerMinute = 200
-    const wordCount = text.trim().split(/\s+/).length
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = text
+    const wordCount = (tempDiv.textContent || '').trim().split(/\s+/).length
     return Math.max(1, Math.ceil(wordCount / wordsPerMinute))
   }
 
   const handlePublish = () => {
     const trimmedTitle = currentTitle.trim()
-    const trimmedContent = currentContent.trim()
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = currentContent
+    const trimmedContent = (tempDiv.textContent || '').trim()
     
     if (!trimmedTitle || !trimmedContent) {
       toast.error('Please add both a title and content')
       return
     }
 
-    const readTime = calculateReadTime(trimmedContent)
+    const readTime = calculateReadTime(currentContent)
 
     if (editingId) {
       setPosts((currentPosts) =>
         (currentPosts || []).map((post) =>
           post.id === editingId
-            ? { ...post, title: trimmedTitle, content: trimmedContent, updatedAt: Date.now(), readTime }
+            ? { 
+                ...post, 
+                title: trimmedTitle, 
+                content: currentContent, 
+                updatedAt: Date.now(), 
+                readTime,
+                references: currentReferences 
+              }
             : post
         )
       )
@@ -73,10 +99,11 @@ function App() {
       const newPost: Post = {
         id: Date.now().toString(),
         title: trimmedTitle,
-        content: trimmedContent,
+        content: currentContent,
         createdAt: Date.now(),
         updatedAt: Date.now(),
         readTime,
+        references: currentReferences,
       }
       setPosts((currentPosts) => [newPost, ...(currentPosts || [])])
       toast.success('Story published')
@@ -84,6 +111,7 @@ function App() {
 
     setCurrentTitle('')
     setCurrentContent('')
+    setCurrentReferences([])
     setEditingId(null)
     setIsWriting(false)
   }
@@ -91,6 +119,7 @@ function App() {
   const handleEdit = (post: Post) => {
     setCurrentTitle(post.title)
     setCurrentContent(post.content)
+    setCurrentReferences(post.references || [])
     setEditingId(post.id)
     setIsWriting(true)
     setSelectedPost(null)
@@ -106,6 +135,7 @@ function App() {
   const handleCancel = () => {
     setCurrentTitle('')
     setCurrentContent('')
+    setCurrentReferences([])
     setEditingId(null)
     setIsWriting(false)
   }
@@ -120,8 +150,32 @@ function App() {
   }
 
   const getExcerpt = (content: string, maxLength: number = 150) => {
-    if (content.length <= maxLength) return content
-    return content.slice(0, maxLength).trim() + '...'
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = content
+    const text = tempDiv.textContent || ''
+    if (text.length <= maxLength) return text
+    return text.slice(0, maxLength).trim() + '...'
+  }
+
+  const RenderContent = ({ html, references }: { html: string; references: Reference[] }) => {
+    return (
+      <TooltipProvider>
+        <div 
+          className="prose prose-lg max-w-none text-[21px] leading-[1.58] font-serif text-foreground/90"
+          dangerouslySetInnerHTML={{ __html: html }}
+          onMouseOver={(e) => {
+            const target = e.target as HTMLElement
+            if (target.classList.contains('reference-marker')) {
+              const refId = target.getAttribute('data-ref-id')
+              const ref = references.find(r => r.id === refId)
+              if (ref) {
+                target.setAttribute('title', ref.text)
+              }
+            }
+          }}
+        />
+      </TooltipProvider>
+    )
   }
 
   if (selectedPost) {
@@ -187,11 +241,7 @@ function App() {
 
             <Separator className="mb-8" />
 
-            <div className="prose prose-lg max-w-none">
-              <p className="text-[21px] leading-[1.58] font-serif text-foreground/90 whitespace-pre-wrap">
-                {selectedPost.content}
-              </p>
-            </div>
+            <RenderContent html={selectedPost.content} references={selectedPost.references || []} />
           </motion.div>
         </article>
 
@@ -257,11 +307,12 @@ function App() {
               className="text-[42px] leading-[1.2] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-2 placeholder:text-muted-foreground/40 font-serif"
             />
             
-            <Textarea
+            <RichTextEditor
               value={currentContent}
-              onChange={(e) => setCurrentContent(e.target.value)}
+              onChange={setCurrentContent}
               placeholder="Tell your story..."
-              className="min-h-[400px] text-[21px] leading-[1.58] border-0 focus-visible:ring-0 px-0 resize-none placeholder:text-muted-foreground/40 font-serif"
+              references={currentReferences}
+              onReferencesChange={setCurrentReferences}
             />
           </motion.div>
         </div>

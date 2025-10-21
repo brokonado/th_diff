@@ -66,3 +66,28 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
 }
+
+.reference-marker {
+  position: relative;
+  color: oklch(0.391 0.098 142.5);
+  cursor: help;
+  font-weight: 600;
+  margin: 0 1px;
+  user-select: none;
+  transition: color 0.15s ease;
+}
+
+.reference-marker:hover {
+  color: oklch(0.35 0.11 142.5);
+}
+
+.prose b,
+.prose strong {
+  font-weight: 600;
+  color: oklch(0.145 0.007 256.85);
+}
+
+.prose i,
+.prose em {
+  font-style: italic;
+}

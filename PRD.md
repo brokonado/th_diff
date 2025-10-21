@@ -13,18 +13,18 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 ## Essential Features
 
 ### Write Story
-- **Functionality**: Full-screen distraction-free writing experience with title and content fields
-- **Purpose**: Create long-form content with focus on writing, not interface
+- **Functionality**: Full-screen distraction-free writing experience with title and rich text content fields, supporting bold, italic, and reference annotations
+- **Purpose**: Create long-form content with focus on writing, not interface, while allowing for text formatting and scholarly references
 - **Trigger**: Click "Write" button in header
-- **Progression**: Click Write → Full-screen editor loads → Add title → Write story → Click Publish → Return to story list
-- **Success criteria**: Clean interface, large readable text, auto-saves story with calculated read time
+- **Progression**: Click Write → Full-screen editor loads → Add title → Write story with formatting toolbar → Apply bold/italic → Add references/nota benes → Click Publish → Return to story list
+- **Success criteria**: Clean interface, large readable text, formatting toolbar with bold/italic/reference buttons, references show on hover, auto-saves story with calculated read time
 
 ### Read Story
-- **Functionality**: Full-screen reading view with optimized typography and layout
-- **Purpose**: Provide immersive reading experience similar to Medium
+- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic), and interactive reference annotations
+- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support
 - **Trigger**: Click on any story from the list
-- **Progression**: Click story → Full article loads → Displays title, metadata, content in readable format → Can edit/delete via menu
-- **Success criteria**: Content centered at optimal reading width (680px), readable font size (21px), proper line height
+- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content → Hover over reference numbers to see nota benes → Can edit/delete via menu
+- **Success criteria**: Content centered at optimal reading width (680px), readable font size (21px), proper line height, formatted text renders correctly, references appear as superscript numbers with hover tooltips
 
 ### Browse Stories
 - **Functionality**: Display all stories in a list format with titles, excerpts, and metadata
@@ -34,11 +34,11 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 - **Success criteria**: All stories visible, newest first, clean layout, smooth hover interactions
 
 ### Edit Story
-- **Functionality**: Modify existing story title and content
-- **Purpose**: Refine and update published stories
+- **Functionality**: Modify existing story title and formatted content with all editing capabilities
+- **Purpose**: Refine and update published stories while maintaining formatting and references
 - **Trigger**: Click edit button on story card or in reading view menu
-- **Progression**: Click edit → Full-screen editor loads with existing content → Modify → Publish → Return to updated story
-- **Success criteria**: Original content loads correctly, changes persist, smooth transitions
+- **Progression**: Click edit → Full-screen editor loads with existing content and formatting → Modify text/formatting/references → Publish → Return to updated story
+- **Success criteria**: Original content and formatting loads correctly, references preserved, changes persist, smooth transitions
 
 ### Delete Story
 - **Functionality**: Permanently remove stories
@@ -57,10 +57,13 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 ## Edge Case Handling
 - **Empty Stories**: Prevent publishing without both title and content
 - **Very Long Stories**: Support unlimited text length with optimal reading layout
-- **Read Time Calculation**: Automatically calculate based on word count (200 words/min)
+- **Rich Text Formatting**: Properly handle bold, italic, and mixed formatting
+- **References**: Support multiple reference markers with unique numbering, handle hover interactions
+- **Read Time Calculation**: Automatically calculate based on text content (stripping HTML) at 200 words/min
 - **No Stories State**: Show inspirational empty state
 - **Edit Cancellation**: Clicking logo while editing cancels and returns to home
 - **Navigation**: Maintain clear navigation between list, reading, and writing views
+- **Keyboard Shortcuts**: Support Cmd/Ctrl+B for bold, Cmd/Ctrl+I for italic
 
 ## Design Direction
 The design should feel like Medium - sophisticated, literary, and elegant with a strong focus on typography and readability. The interface should be minimal and refined, letting the content be the hero.
@@ -100,13 +103,18 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
 
 - **Components**:
   - `Input` - Large borderless input for story titles
-  - `Textarea` - Large borderless textarea for story content
-  - `Button` - Rounded buttons for actions (Write, Publish, Edit, Delete)
+  - `RichTextEditor` - Custom contentEditable-based editor with formatting toolbar
+  - `Button` - Rounded buttons for actions (Write, Publish, Edit, Delete, Format)
   - `AlertDialog` - Confirmation for destructive actions
   - `DropdownMenu` - Story options menu in reading view
   - `Separator` - Divider between article metadata and content
+  - `Tooltip` - Display reference text on hover
+  - `Popover` - Interface for adding references/nota benes
   
 - **Customizations**:
+  - ContentEditable rich text editor with formatting support
+  - Sticky formatting toolbar (bold, italic, reference buttons)
+  - Reference markers as green superscript numbers with hover tooltips
   - Borderless large text inputs that blend into the page
   - Sticky header with backdrop blur effect
   - Full-screen reading view centered at 680px max width
@@ -117,7 +125,9 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
   - Buttons: Rounded-full style, primary/accent colors, subtle hover effects
   - Inputs: Borderless with focus ring removed, seamless integration
   - Story cards: Hover reveals edit/delete actions, text color changes on hover
-  - Reading view: Clean single-column layout, generous line height
+  - Reading view: Clean single-column layout, generous line height, formatted text rendering
+  - Formatting toolbar: Sticky at top of editor, icon buttons for bold/italic/reference
+  - References: Green superscript numbers, hover shows tooltip with reference text
   
 - **Icon Selection**:
   - Plus (start writing)
@@ -126,6 +136,9 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
   - Article (empty state)
   - DotsThree (story options menu)
   - User (author avatar placeholder)
+  - TextB (bold formatting)
+  - TextItalic (italic formatting)
+  - Asterisk (add reference/nota bene)
   
 - **Spacing**:
   - Article max width: 680px (optimal reading)
