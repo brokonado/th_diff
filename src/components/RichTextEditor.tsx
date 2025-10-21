@@ -386,7 +386,7 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
   const [hoveredRef, setHoveredRef] = useState<{ id: string; text: string; url?: string; rect: DOMRect } | null>(null)
 
   useEffect(() => {
-    const handleMouseEnter = (e: MouseEvent) => {
+    const handleMouseOver = (e: MouseEvent) => {
       const target = e.target as HTMLElement
       if (target.classList.contains('reference-text')) {
         const refId = target.getAttribute('data-ref-id')
@@ -405,19 +405,23 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
       }
     }
 
-    const handleMouseLeave = (e: MouseEvent) => {
+    const handleMouseOut = (e: MouseEvent) => {
       const target = e.target as HTMLElement
+      const relatedTarget = e.relatedTarget as HTMLElement
+      
       if (target.classList.contains('reference-text')) {
-        setHoveredRef(null)
+        if (!relatedTarget || !relatedTarget.classList?.contains('reference-text')) {
+          setHoveredRef(null)
+        }
       }
     }
 
-    document.addEventListener('mouseenter', handleMouseEnter, true)
-    document.addEventListener('mouseleave', handleMouseLeave, true)
+    document.addEventListener('mouseover', handleMouseOver)
+    document.addEventListener('mouseout', handleMouseOut)
 
     return () => {
-      document.removeEventListener('mouseenter', handleMouseEnter, true)
-      document.removeEventListener('mouseleave', handleMouseLeave, true)
+      document.removeEventListener('mouseover', handleMouseOver)
+      document.removeEventListener('mouseout', handleMouseOut)
     }
   }, [])
 
