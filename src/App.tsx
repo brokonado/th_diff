@@ -298,7 +298,7 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[740px] mx-auto px-6 py-16">
+        <div className="max-w-[1200px] mx-auto px-6 py-16">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
