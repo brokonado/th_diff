@@ -384,6 +384,32 @@ export function RichTextEditor({
 
 function ReferenceTooltips({ references }: { references: Reference[] }) {
   const [hoveredRef, setHoveredRef] = useState<{ id: string; text: string; url?: string; rect: DOMRect } | null>(null)
+  const tooltipRef = useRef<HTMLDivElement>(null)
+  const hideTimeoutRef = useRef<number | null>(null)
+
+  const showTooltip = (id: string, text: string, url: string | undefined, rect: DOMRect) => {
+    if (hideTimeoutRef.current) {
+      clearTimeout(hideTimeoutRef.current)
+      hideTimeoutRef.current = null
+    }
+    setHoveredRef({ id, text, url, rect })
+  }
+
+  const hideTooltip = () => {
+    if (hideTimeoutRef.current) {
+      clearTimeout(hideTimeoutRef.current)
+    }
+    hideTimeoutRef.current = window.setTimeout(() => {
+      setHoveredRef(null)
+    }, 100)
+  }
+
+  const cancelHide = () => {
+    if (hideTimeoutRef.current) {
+      clearTimeout(hideTimeoutRef.current)
+      hideTimeoutRef.current = null
+    }
+  }
 
   useEffect(() => {
     const handleMouseOver = (e: MouseEvent) => {
@@ -395,12 +421,7 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
         
         if (refId && refNote) {
           const rect = target.getBoundingClientRect()
-          setHoveredRef({
-            id: refId,
-            text: refNote,
-            url: refUrl || undefined,
-            rect,
-          })
+          showTooltip(refId, refNote, refUrl || undefined, rect)
         }
       }
     }
@@ -410,8 +431,8 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
       const relatedTarget = e.relatedTarget as HTMLElement
       
       if (target.classList.contains('reference-text')) {
-        if (!relatedTarget || !relatedTarget.classList?.contains('reference-text')) {
-          setHoveredRef(null)
+        if (!relatedTarget || (!relatedTarget.classList?.contains('reference-text') && !relatedTarget.closest('.reference-tooltip'))) {
+          hideTooltip()
         }
       }
     }
@@ -422,6 +443,9 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
     return () => {
       document.removeEventListener('mouseover', handleMouseOver)
       document.removeEventListener('mouseout', handleMouseOut)
+      if (hideTimeoutRef.current) {
+        clearTimeout(hideTimeoutRef.current)
+      }
     }
   }, [])
 
@@ -429,11 +453,14 @@ function ReferenceTooltips({ references }: { references: Reference[] }) {
     <AnimatePresence>
       {hoveredRef && (
         <motion.div
+          ref={tooltipRef}
           initial={{ opacity: 0, y: -8, scale: 0.96 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -8, scale: 0.96 }}
           transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
-          className="fixed z-[9999] pointer-events-none"
+          className="fixed z-[9999] reference-tooltip"
+          onMouseEnter={cancelHide}
+          onMouseLeave={hideTooltip}
           style={{
             left: hoveredRef.rect.left + hoveredRef.rect.width / 2,
             top: hoveredRef.rect.top - 8,
