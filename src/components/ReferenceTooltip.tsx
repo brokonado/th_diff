@@ -18,16 +18,18 @@ export function ReferenceTooltipProvider() {
   const hideTimeoutRef = useRef<number | null>(null)
 
   const calculatePosition = (rect: DOMRect, tooltipHeight: number = 120) => {
-    const left = rect.left + rect.width / 2
-    const spaceAbove = rect.top
-    const spaceBelow = window.innerHeight - rect.bottom
-    const padding = 16
+    const viewportWidth = window.innerWidth
+    const viewportHeight = window.innerHeight
+    const padding = 32
+    const tooltipWidth = 400
     
-    if (spaceAbove >= tooltipHeight + padding) {
-      return { left, top: rect.top - padding, placement: 'top' as const }
-    } else {
-      return { left, top: rect.bottom + padding, placement: 'bottom' as const }
-    }
+    const rightSpace = viewportWidth - padding
+    const left = Math.min(rightSpace - tooltipWidth, viewportWidth - tooltipWidth - padding)
+    
+    const verticalCenter = rect.top + rect.height / 2
+    const top = Math.max(padding, Math.min(verticalCenter, viewportHeight - tooltipHeight - padding))
+    
+    return { left, top, placement: 'top' as const }
   }
 
   const showTooltip = (id: string, text: string, url: string | undefined, rect: DOMRect) => {
@@ -110,47 +112,47 @@ export function ReferenceTooltipProvider() {
       {hoveredRef && (
         <motion.div
           ref={tooltipRef}
-          initial={{ opacity: 0, y: tooltipPosition.placement === 'top' ? 8 : -8, scale: 0.96 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          exit={{ opacity: 0, y: tooltipPosition.placement === 'top' ? 8 : -8, scale: 0.96 }}
+          initial={{ opacity: 0, x: -16, scale: 0.96 }}
+          animate={{ opacity: 1, x: 0, scale: 1 }}
+          exit={{ opacity: 0, x: -16, scale: 0.96 }}
           transition={{ 
-            duration: 0.25, 
+            duration: 0.3, 
             ease: [0.16, 1, 0.3, 1]
           }}
           className="fixed z-[9999] reference-tooltip pointer-events-auto"
           onMouseEnter={cancelHide}
           onMouseLeave={hideTooltip}
           style={{
-            left: tooltipPosition.left,
+            right: '32px',
             top: tooltipPosition.top,
-            transform: tooltipPosition.placement === 'top' 
-              ? 'translate(-50%, -100%)' 
-              : 'translate(-50%, 0%)',
+            transform: 'translateY(-50%)',
+            maxWidth: '400px',
+            width: '400px',
           }}
         >
-          <div className="bg-white border border-border shadow-[0_8px_32px_rgba(0,0,0,0.12)] rounded-2xl px-5 py-4 max-w-sm backdrop-blur-sm relative">
-            <div className="text-sm leading-relaxed text-foreground/95 font-sans">
-              {hoveredRef.text}
+          <div className="bg-gradient-to-br from-white to-white/95 border border-border/80 shadow-[0_12px_48px_rgba(0,0,0,0.15),0_4px_12px_rgba(0,0,0,0.08)] rounded-2xl p-6 backdrop-blur-xl relative overflow-hidden">
+            <div className="absolute inset-0 bg-gradient-to-br from-accent/5 to-transparent pointer-events-none" />
+            <div className="relative">
+              <div className="text-[15px] leading-[1.65] text-foreground/90 font-sans">
+                {hoveredRef.text}
+              </div>
+              {hoveredRef.url && (
+                <a
+                  href={hoveredRef.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2.5 mt-4 pt-4 border-t border-border/60 text-[13px] text-accent hover:text-accent/70 transition-all group font-medium"
+                  onClick={(e) => e.stopPropagation()}
+                >
+                  <ArrowSquareOut size={18} weight="bold" className="flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
+                  <span className="truncate">{hoveredRef.url}</span>
+                </a>
+              )}
             </div>
-            {hoveredRef.url && (
-              <a
-                href={hoveredRef.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="flex items-center gap-2 mt-3 pt-3 border-t border-border text-xs text-accent hover:text-accent/80 transition-all group"
-                onClick={(e) => e.stopPropagation()}
-              >
-                <ArrowSquareOut size={16} weight="bold" className="flex-shrink-0 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-200" />
-                <span className="truncate max-w-[280px] font-medium">{hoveredRef.url}</span>
-              </a>
-            )}
             <div 
-              className="absolute left-1/2 -translate-x-1/2 w-3.5 h-3.5 bg-white border-border rotate-45"
+              className="absolute top-1/2 -translate-y-1/2 -right-2 w-4 h-4 bg-gradient-to-br from-white to-white/95 border-border/80 rotate-45"
               style={{
-                [tooltipPosition.placement === 'top' ? 'bottom' : 'top']: '-6px',
-                borderWidth: tooltipPosition.placement === 'top' 
-                  ? '0 1px 1px 0' 
-                  : '1px 0 0 1px',
+                borderWidth: '1px 1px 0 0',
               }}
             />
           </div>
