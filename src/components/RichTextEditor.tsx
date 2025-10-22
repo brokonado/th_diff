@@ -74,7 +74,7 @@ export function RichTextEditor({
         setSelectedText(text)
         setSelectionRange(range.cloneRange())
         setShowReferenceSidebar(true)
-      } else if (!text) {
+      } else if (!text && !showReferenceSidebar) {
         const target = selection.anchorNode?.parentElement
         if (!target?.closest('.reference-sidebar')) {
           setShowReferenceSidebar(false)
@@ -86,7 +86,7 @@ export function RichTextEditor({
 
     document.addEventListener('selectionchange', handleSelectionChange)
     return () => document.removeEventListener('selectionchange', handleSelectionChange)
-  }, [])
+  }, [showReferenceSidebar])
 
   const handleInput = () => {
     if (editorRef.current) {
@@ -104,6 +104,12 @@ export function RichTextEditor({
 
     const refId = `ref-${Date.now()}`
     
+    const selection = window.getSelection()
+    if (selection) {
+      selection.removeAllRanges()
+      selection.addRange(selectionRange)
+    }
+    
     const span = document.createElement('span')
     span.className = 'reference-text'
     span.setAttribute('data-ref-id', refId)
@@ -115,9 +121,10 @@ export function RichTextEditor({
     span.textContent = selectedText
 
     try {
-      selectionRange.deleteContents()
-      selectionRange.insertNode(span)
-      selectionRange.collapse(false)
+      const rangeToUse = selectionRange.cloneRange()
+      rangeToUse.deleteContents()
+      rangeToUse.insertNode(span)
+      rangeToUse.collapse(false)
       
       const newRef: Reference = {
         id: refId,
@@ -138,6 +145,10 @@ export function RichTextEditor({
       setSelectedText('')
       setShowReferenceSidebar(false)
       setSelectionRange(null)
+      
+      if (selection) {
+        selection.removeAllRanges()
+      }
       
       editorRef.current?.focus()
     } catch (e) {
@@ -344,11 +355,12 @@ export function RichTextEditor({
             <div className="bg-card border border-border rounded-2xl shadow-lg overflow-hidden">
               <div className="p-6 space-y-5">
                 <div className="flex items-start justify-between">
-                  <div>
+                  <div className="flex-1 min-w-0 pr-3">
                     <h4 className="font-semibold text-base mb-1">Add Reference</h4>
-                    <p className="text-xs text-muted-foreground leading-relaxed">
-                      Selected: <span className="font-medium text-foreground">"{selectedText.slice(0, 40)}{selectedText.length > 40 ? '...' : ''}"</span>
-                    </p>
+                    <div className="text-xs text-muted-foreground leading-relaxed bg-muted/40 rounded-lg px-3 py-2 mt-2">
+                      <span className="block font-medium text-foreground/60 mb-1">Selected text:</span>
+                      <span className="font-medium text-accent italic">"{selectedText.slice(0, 60)}{selectedText.length > 60 ? '...' : ''}"</span>
+                    </div>
                   </div>
                   <Button
                     type="button"
@@ -359,8 +371,9 @@ export function RichTextEditor({
                       setReferenceText('')
                       setReferenceUrl('')
                       setSelectedText('')
+                      setSelectionRange(null)
                     }}
-                    className="h-8 w-8 rounded-full -mt-1 -mr-1 hover:bg-muted/80"
+                    className="h-8 w-8 rounded-full -mt-1 -mr-1 hover:bg-muted/80 flex-shrink-0"
                   >
                     <X size={18} />
                   </Button>
@@ -368,7 +381,10 @@ export function RichTextEditor({
 
                 <div className="space-y-4">
                   <div>
-                    <Label htmlFor="ref-note" className="text-xs font-medium">Note</Label>
+                    <Label htmlFor="ref-note" className="text-xs font-medium mb-1.5 flex items-center justify-between">
+                      <span>Note</span>
+                      <span className="text-muted-foreground font-normal">Press Enter to add</span>
+                    </Label>
                     <Input
                       id="ref-note"
                       placeholder="Enter note or description..."
@@ -378,6 +394,14 @@ export function RichTextEditor({
                         if (e.key === 'Enter' && !e.shiftKey) {
                           e.preventDefault()
                           addReference()
+                        }
+                        if (e.key === 'Escape') {
+                          e.preventDefault()
+                          setShowReferenceSidebar(false)
+                          setReferenceText('')
+                          setReferenceUrl('')
+                          setSelectedText('')
+                          setSelectionRange(null)
                         }
                       }}
                       className="text-sm mt-1.5 rounded-lg"
@@ -396,6 +420,14 @@ export function RichTextEditor({
                           e.preventDefault()
                           addReference()
                         }
+                        if (e.key === 'Escape') {
+                          e.preventDefault()
+                          setShowReferenceSidebar(false)
+                          setReferenceText('')
+                          setReferenceUrl('')
+                          setSelectedText('')
+                          setSelectionRange(null)
+                        }
                       }}
                       className="text-sm mt-1.5 rounded-lg"
                     />
@@ -412,6 +444,7 @@ export function RichTextEditor({
                       setReferenceText('')
                       setReferenceUrl('')
                       setSelectedText('')
+                      setSelectionRange(null)
                     }}
                     className="rounded-full"
                   >
@@ -424,7 +457,7 @@ export function RichTextEditor({
                     disabled={!referenceText.trim()}
                     className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
                   >
-                    Add
+                    Add Reference
                   </Button>
                 </div>
               </div>
