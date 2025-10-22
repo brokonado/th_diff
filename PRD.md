@@ -13,18 +13,18 @@ A modern long-form writing platform with vibrant, contemporary aesthetics that p
 ## Essential Features
 
 ### Write Story
-- **Functionality**: Full-screen distraction-free writing experience with title and rich text content fields, supporting bold, italic, underline, headings, lists, quotes, code blocks, links, dividers, and reference annotations with live word/character count
-- **Purpose**: Create long-form content with focus on writing, not interface, while allowing comprehensive text formatting, links, and scholarly references
+- **Functionality**: Full-screen distraction-free writing experience with title and rich text content fields, supporting bold, italic, underline, strikethrough, highlight, headings (H1, H2, H3), lists (bullet & numbered), text alignment (left, center, right), indentation, quotes, code blocks, links, dividers, and reference annotations with live word/character count, undo/redo capabilities, font family selection, font size adjustment, and text color options
+- **Purpose**: Create long-form content with focus on writing, not interface, while allowing comprehensive text formatting, links, and scholarly references with complete editorial control
 - **Trigger**: Click "Write" button in header
-- **Progression**: Click Write → Full-screen editor loads → Add title → Write story with formatting toolbar → Apply bold/italic/underline/headings/lists/quotes/code → Insert links → Add dividers → Add references → Monitor word count → Click Publish → Return to story list
-- **Success criteria**: Clean interface, large readable text, comprehensive formatting toolbar (bold/italic/underline/H1/H2/bullet lists/numbered lists/quotes/code/links/dividers/references), real-time word count and estimated read time, references show on hover, auto-saves story with calculated read time, keyboard shortcuts work (⌘B, ⌘I, ⌘U, ⌘K)
+- **Progression**: Click Write → Full-screen editor loads → Select font family, font size, and text color → Add title → Write story with formatting toolbar → Apply bold/italic/underline/strikethrough/highlight → Insert headings (H1/H2/H3) → Apply text alignment and indentation → Create bullet/numbered lists → Insert links → Add quotes and code blocks → Add dividers → Add references → Monitor word count and read time → Use undo/redo → Toggle table of contents → Click Publish → Return to story list
+- **Success criteria**: Clean interface, large readable text, comprehensive formatting toolbar (undo/redo, font selection, font size, text color, bold/italic/underline/strikethrough/highlight, H1/H2/H3, bullet/numbered lists, text alignment, indent/outdent, quotes/code/links/dividers/references), real-time word count, character count, and estimated read time, references show on hover, auto-saves story with calculated read time, keyboard shortcuts work (⌘B, ⌘I, ⌘U, ⌘K, ⌘Z, ⌘⇧Z, ⌘A), table of contents generated from headings
 
 ### Read Story
-- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic/underline/headings/lists/quotes/code/links), and interactive reference annotations
-- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support and comprehensive formatting
+- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic/underline/strikethrough/highlight/headings/lists/quotes/code/links/text alignment), and interactive reference annotations
+- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support and comprehensive formatting display
 - **Trigger**: Click on any story from the list
-- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content with headings/lists/quotes/code → Hover over reference numbers to see nota benes → Click links → Can edit/delete via menu
-- **Success criteria**: Content centered at optimal reading width (680px), readable font size (21px), proper line height, all formatted text renders correctly (headings, lists, quotes, code blocks, links, dividers), references appear with hover tooltips, links are clickable
+- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content with headings (H1/H2/H3), lists, quotes, code, alignment, and styling → Hover over reference numbers to see nota benes → Click links → Can edit/delete via menu
+- **Success criteria**: Content centered at optimal reading width (680px), readable font size (configurable), proper line height, all formatted text renders correctly (headings, lists, quotes, code blocks, links, dividers, strikethrough, highlight, alignment), references appear with hover tooltips, links are clickable, font family and colors preserved
 
 ### Browse Stories
 - **Functionality**: Display all stories in a list format with titles, excerpts, and metadata
@@ -34,11 +34,11 @@ A modern long-form writing platform with vibrant, contemporary aesthetics that p
 - **Success criteria**: All stories visible, newest first, clean layout, smooth hover interactions
 
 ### Edit Story
-- **Functionality**: Modify existing story title and formatted content with all editing capabilities including headings, lists, quotes, code, links, and references
-- **Purpose**: Refine and update published stories while maintaining all formatting, links, and references
+- **Functionality**: Modify existing story title and formatted content with all editing capabilities including headings (H1, H2, H3), lists, quotes, code, links, references, text alignment, indentation, strikethrough, highlight, font selection, font size, and text color
+- **Purpose**: Refine and update published stories while maintaining all formatting, links, references, and styling preferences
 - **Trigger**: Click edit button on story card or in reading view menu
-- **Progression**: Click edit → Full-screen editor loads with existing content and formatting → Modify text/formatting/references/links → Publish → Return to updated story
-- **Success criteria**: Original content and all formatting loads correctly (headings, lists, quotes, code, links, dividers), references preserved, changes persist, smooth transitions
+- **Progression**: Click edit → Full-screen editor loads with existing content, formatting, and style preferences → Modify text/formatting/references/links/styles → Use undo/redo → Toggle table of contents → Publish → Return to updated story
+- **Success criteria**: Original content and all formatting loads correctly (headings, lists, quotes, code, links, dividers, alignment, strikethrough, highlight), font family, font size, and text color preserved, references preserved, changes persist, smooth transitions, undo/redo functions properly
 
 ### Delete Story
 - **Functionality**: Permanently remove stories
@@ -57,16 +57,21 @@ A modern long-form writing platform with vibrant, contemporary aesthetics that p
 ## Edge Case Handling
 - **Empty Stories**: Prevent publishing without both title and content
 - **Very Long Stories**: Support unlimited text length with optimal reading layout
-- **Rich Text Formatting**: Properly handle bold, italic, underline, headings (H1, H2), bullet lists, numbered lists, blockquotes, code blocks, links, dividers, and mixed formatting
+- **Rich Text Formatting**: Properly handle bold, italic, underline, strikethrough, highlight, headings (H1, H2, H3), bullet lists, numbered lists, blockquotes, code blocks, links, dividers, text alignment (left, center, right), indentation, and mixed formatting
+- **Font Customization**: Support 8 different font families (Crimson Pro, Lora, Merriweather, Playfair Display, Inter, Roboto, Source Serif 4, Vollkorn) with 4 font sizes (Small/16px, Medium/18px, Large/21px, Extra Large/24px)
+- **Text Colors**: Support 5 text color options (Default, Muted, Primary, Secondary, Accent) with proper contrast ratios
 - **References**: Support multiple reference markers with unique numbering, handle hover interactions
 - **Links**: Support external links with proper target="_blank" and security attributes
 - **Word/Character Count**: Live counting in editor toolbar with estimated read time
 - **Read Time Calculation**: Automatically calculate based on text content (stripping HTML) at 200 words/min
+- **Undo/Redo**: Full support for undo (⌘Z) and redo (⌘⇧Z or ⌘Y) with proper state tracking
+- **Table of Contents**: Auto-generated from H1, H2, and H3 headings with hierarchical indentation, clickable navigation to sections
 - **No Stories State**: Show inspirational empty state
 - **Edit Cancellation**: Clicking logo while editing cancels and returns to home
 - **Navigation**: Maintain clear navigation between list, reading, and writing views
-- **Keyboard Shortcuts**: Support ⌘B (bold), ⌘I (italic), ⌘U (underline), ⌘K (insert link)
+- **Keyboard Shortcuts**: Support ⌘B (bold), ⌘I (italic), ⌘U (underline), ⌘K (insert link), ⌘Z (undo), ⌘⇧Z (redo), ⌘Y (redo), ⌘A (select all)
 - **Link Dialog**: Modal interface for inserting links with text and URL fields
+- **Style Persistence**: Font family, font size, and text color preferences saved per story
 
 ## Design Direction
 The design should feel modern and vibrant - contemporary, energetic, and creative with bold colors and gradients. The interface should be visually engaging while maintaining excellent readability.
@@ -161,15 +166,28 @@ Animations should be smooth and purposeful, reflecting a modern, energetic aesth
   - TextB (bold formatting)
   - TextItalic (italic formatting)
   - TextUnderline (underline formatting)
+  - TextStrikethrough (strikethrough formatting)
+  - Highlighter (highlight formatting)
   - TextHOne (heading 1)
   - TextHTwo (heading 2)
+  - TextHThree (heading 3)
   - ListBullets (bullet list)
   - ListNumbers (numbered list)
+  - TextAlignLeft (align left)
+  - TextAlignCenter (align center)
+  - TextAlignRight (align right)
+  - TextIndent (increase indent)
+  - TextOutdent (decrease indent)
   - Quotes (blockquote)
   - Code (code block)
   - Link (insert link)
   - MinusCircle (divider)
   - Asterisk (add reference/nota bene)
+  - ArrowCounterClockwise (undo)
+  - ArrowClockwise (redo)
+  - TextAa (font selection)
+  - Palette (text color)
+  - ListMagnifyingGlass (table of contents)
   - X (close dialogs)
   
 - **Spacing**:

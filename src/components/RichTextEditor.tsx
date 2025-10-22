@@ -14,6 +14,10 @@ import {
   TextB, 
   TextItalic, 
   TextUnderline,
+  TextStrikethrough,
+  TextAlignLeft,
+  TextAlignCenter,
+  TextAlignRight,
   Asterisk, 
   X, 
   Trash, 
@@ -23,11 +27,19 @@ import {
   Code,
   TextHOne,
   TextHTwo,
+  TextHThree,
   Link as LinkIcon,
   MinusCircle,
   TextAa,
   Palette,
-  ListMagnifyingGlass
+  ListMagnifyingGlass,
+  ArrowCounterClockwise,
+  ArrowClockwise,
+  TextIndent,
+  TextOutdent,
+  Highlighter,
+  TextSubscript,
+  TextSuperscript
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -83,6 +95,8 @@ export function RichTextEditor({
   const [charCount, setCharCount] = useState(0)
   const [showTableOfContents, setShowTableOfContents] = useState(false)
   const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
+  const [canUndo, setCanUndo] = useState(false)
+  const [canRedo, setCanRedo] = useState(false)
 
   const fonts = [
     { id: 'crimson', name: 'Crimson Pro', family: "'Crimson Pro', Georgia, serif" },
@@ -157,7 +171,7 @@ export function RichTextEditor({
   const updateTableOfContents = (html: string) => {
     const tempDiv = document.createElement('div')
     tempDiv.innerHTML = html
-    const headings = tempDiv.querySelectorAll('h1, h2')
+    const headings = tempDiv.querySelectorAll('h1, h2, h3')
     const items: { id: string; text: string; level: number }[] = []
     
     headings.forEach((heading, index) => {
@@ -185,6 +199,9 @@ export function RichTextEditor({
       const words = text.trim().split(/\s+/).filter(w => w.length > 0)
       setWordCount(words.length)
       setCharCount(text.length)
+      
+      setCanUndo(document.queryCommandEnabled('undo'))
+      setCanRedo(document.queryCommandEnabled('redo'))
     }
   }
 
@@ -300,6 +317,73 @@ export function RichTextEditor({
     selection.addRange(newRange)
     
     handleInput()
+  }
+
+  const insertHeading3 = () => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const heading = document.createElement('h3')
+    heading.textContent = selection.toString() || 'Heading 3'
+    
+    range.deleteContents()
+    range.insertNode(heading)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(heading)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const applyTextAlign = (alignment: 'left' | 'center' | 'right') => {
+    document.execCommand('justify' + alignment.charAt(0).toUpperCase() + alignment.slice(1), false)
+    handleInput()
+  }
+
+  const applyIndent = () => {
+    document.execCommand('indent', false)
+    handleInput()
+  }
+
+  const applyOutdent = () => {
+    document.execCommand('outdent', false)
+    handleInput()
+  }
+
+  const applyHighlight = () => {
+    document.execCommand('hiliteColor', false, 'oklch(0.85 0.15 285 / 0.3)')
+    handleInput()
+  }
+
+  const removeFormat = () => {
+    document.execCommand('removeFormat', false)
+    handleInput()
+  }
+
+  const applyUndo = () => {
+    document.execCommand('undo', false)
+    if (editorRef.current) {
+      onChange(editorRef.current.innerHTML)
+    }
+    setCanUndo(document.queryCommandEnabled('undo'))
+    setCanRedo(document.queryCommandEnabled('redo'))
+  }
+
+  const applyRedo = () => {
+    document.execCommand('redo', false)
+    if (editorRef.current) {
+      onChange(editorRef.current.innerHTML)
+    }
+    setCanUndo(document.queryCommandEnabled('undo'))
+    setCanRedo(document.queryCommandEnabled('redo'))
+  }
+
+  const selectAll = () => {
+    document.execCommand('selectAll', false)
   }
 
   const openLinkDialog = () => {
@@ -449,6 +533,18 @@ export function RichTextEditor({
     } else if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       openLinkDialog()
+    } else if (e.key === 'z' && (e.metaKey || e.ctrlKey) && !e.shiftKey) {
+      e.preventDefault()
+      applyUndo()
+    } else if (e.key === 'z' && (e.metaKey || e.ctrlKey) && e.shiftKey) {
+      e.preventDefault()
+      applyRedo()
+    } else if (e.key === 'y' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      applyRedo()
+    } else if (e.key === 'a' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      selectAll()
     }
   }
 
@@ -478,6 +574,48 @@ export function RichTextEditor({
         <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 py-3 mb-8 transition-all duration-300">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-1">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200 disabled:opacity-40"
+                      onClick={applyUndo}
+                      disabled={!canUndo}
+                    >
+                      <ArrowCounterClockwise size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Undo (⌘Z)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200 disabled:opacity-40"
+                      onClick={applyRedo}
+                      disabled={!canRedo}
+                    >
+                      <ArrowClockwise size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Redo (⌘⇧Z)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button
@@ -626,6 +764,44 @@ export function RichTextEditor({
                 </Tooltip>
               </TooltipProvider>
 
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('strikeThrough')}
+                    >
+                      <TextStrikethrough size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Strikethrough</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={applyHighlight}
+                    >
+                      <Highlighter size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Highlight</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
               <Separator orientation="vertical" className="h-6 mx-1" />
 
               <TooltipProvider>
@@ -666,6 +842,25 @@ export function RichTextEditor({
                 </Tooltip>
               </TooltipProvider>
 
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={insertHeading3}
+                    >
+                      <TextHThree size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Heading 3</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
               <Separator orientation="vertical" className="h-6 mx-1" />
 
               <TooltipProvider>
@@ -702,6 +897,105 @@ export function RichTextEditor({
                   </TooltipTrigger>
                   <TooltipContent side="bottom" className="rounded-lg">
                     <p>Numbered List</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyTextAlign('left')}
+                    >
+                      <TextAlignLeft size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Align Left</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyTextAlign('center')}
+                    >
+                      <TextAlignCenter size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Align Center</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyTextAlign('right')}
+                    >
+                      <TextAlignRight size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Align Right</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={applyOutdent}
+                    >
+                      <TextOutdent size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Decrease Indent</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={applyIndent}
+                    >
+                      <TextIndent size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Increase Indent</p>
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
@@ -879,7 +1173,8 @@ export function RichTextEditor({
                         onClick={() => scrollToHeading(item.id)}
                         className={cn(
                           "w-full text-left text-sm py-2 px-3 rounded-lg hover:bg-muted/60 transition-all duration-200 truncate",
-                          item.level === 2 && "pl-6 text-muted-foreground"
+                          item.level === 2 && "pl-6 text-muted-foreground",
+                          item.level === 3 && "pl-9 text-muted-foreground text-xs"
                         )}
                         style={{
                           fontWeight: item.level === 1 ? 600 : 400,
@@ -916,6 +1211,30 @@ export function RichTextEditor({
             text-decoration: underline;
           }
 
+          [contenteditable] s,
+          [contenteditable] strike {
+            text-decoration: line-through;
+            color: oklch(0.55 0.02 270);
+          }
+
+          [contenteditable] mark {
+            background: oklch(0.85 0.15 285 / 0.3);
+            padding: 2px 4px;
+            border-radius: 3px;
+          }
+
+          [contenteditable] [style*="text-align: center"] {
+            text-align: center;
+          }
+
+          [contenteditable] [style*="text-align: right"] {
+            text-align: right;
+          }
+
+          [contenteditable] [style*="text-align: left"] {
+            text-align: left;
+          }
+
           [contenteditable] h1 {
             font-size: 2.25rem;
             font-weight: 700;
@@ -932,6 +1251,16 @@ export function RichTextEditor({
             margin-top: 1.75rem;
             margin-bottom: 0.875rem;
             font-family: 'Lora', 'Source Serif 4', serif;
+          }
+
+          [contenteditable] h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.35;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-family: 'Lora', 'Source Serif 4', serif;
+            color: oklch(0.4 0.02 270);
           }
 
           [contenteditable] ul,

@@ -244,6 +244,30 @@ function App() {
             text-underline-offset: 3px;
           }
 
+          .prose s,
+          .prose strike {
+            text-decoration: line-through;
+            color: oklch(0.55 0.02 270);
+          }
+
+          .prose mark {
+            background: oklch(0.85 0.15 285 / 0.3);
+            padding: 2px 4px;
+            border-radius: 3px;
+          }
+
+          .prose [style*="text-align: center"] {
+            text-align: center;
+          }
+
+          .prose [style*="text-align: right"] {
+            text-align: right;
+          }
+
+          .prose [style*="text-align: left"] {
+            text-align: left;
+          }
+
           .prose h1 {
             font-size: 2.5rem;
             font-weight: 700;
@@ -265,6 +289,16 @@ function App() {
             margin-bottom: 1rem;
             font-family: 'Space Grotesk', sans-serif;
             color: oklch(0.35 0.02 270);
+          }
+
+          .prose h3 {
+            font-size: 1.5rem;
+            font-weight: 600;
+            line-height: 1.35;
+            margin-top: 1.5rem;
+            margin-bottom: 0.75rem;
+            font-family: 'Space Grotesk', sans-serif;
+            color: oklch(0.4 0.02 270);
           }
 
           .prose ul,
