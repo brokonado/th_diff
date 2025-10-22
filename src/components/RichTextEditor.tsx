@@ -1171,7 +1171,6 @@ export function RichTextEditor({
                         showTableOfContents && tocItems.length > 0 && "bg-accent/10 text-accent"
                       )}
                       onClick={() => setShowTableOfContents(!showTableOfContents)}
-                      disabled={tocItems.length === 0}
                     >
                       <ListMagnifyingGlass size={18} weight="bold" />
                     </Button>
