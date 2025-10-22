@@ -20,11 +20,11 @@ A modern long-form writing platform with vibrant, contemporary aesthetics that p
 - **Success criteria**: Clean interface, large readable text, comprehensive formatting toolbar (undo/redo, font selection, font size, text color, bold/italic/underline/strikethrough/highlight, H1/H2/H3, bullet/numbered lists, text alignment, indent/outdent, quotes/code/links/dividers/references), real-time word count, character count, and estimated read time, references show on hover, auto-saves story with calculated read time, keyboard shortcuts work (⌘B, ⌘I, ⌘U, ⌘K, ⌘Z, ⌘⇧Z, ⌘A), table of contents generated from headings
 
 ### Read Story
-- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic/underline/strikethrough/highlight/headings/lists/quotes/code/links/text alignment), and interactive reference annotations
-- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support and comprehensive formatting display
+- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic/underline/strikethrough/highlight/headings/lists/quotes/code/links/text alignment), interactive reference annotations, and optional table of contents sidebar
+- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support, comprehensive formatting display, and easy navigation via table of contents
 - **Trigger**: Click on any story from the list
-- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content with headings (H1/H2/H3), lists, quotes, code, alignment, and styling → Hover over reference numbers to see nota benes → Click links → Can edit/delete via menu
-- **Success criteria**: Content centered at optimal reading width (680px), readable font size (configurable), proper line height, all formatted text renders correctly (headings, lists, quotes, code blocks, links, dividers, strikethrough, highlight, alignment), references appear with hover tooltips, links are clickable, font family and colors preserved
+- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content with headings (H1/H2/H3), lists, quotes, code, alignment, and styling → Toggle table of contents button in header → TOC sidebar appears with hierarchical heading list → Click TOC items to jump to sections → Hover over reference numbers to see nota benes → Click links → Can edit/delete via menu
+- **Success criteria**: Content centered at optimal reading width (680px), readable font size (configurable), proper line height, all formatted text renders correctly (headings, lists, quotes, code blocks, links, dividers, strikethrough, highlight, alignment), references appear with hover tooltips, links are clickable, font family and colors preserved, table of contents auto-generated from headings with smooth scroll navigation, TOC toggle button only shows when headings exist
 
 ### Browse Stories
 - **Functionality**: Display all stories in a list format with titles, excerpts, and metadata
@@ -72,6 +72,7 @@ A modern long-form writing platform with vibrant, contemporary aesthetics that p
 - **Keyboard Shortcuts**: Support ⌘B (bold), ⌘I (italic), ⌘U (underline), ⌘K (insert link), ⌘Z (undo), ⌘⇧Z (redo), ⌘Y (redo), ⌘A (select all)
 - **Link Dialog**: Modal interface for inserting links with text and URL fields
 - **Style Persistence**: Font family, font size, and text color preferences saved per story
+- **Table of Contents**: Auto-generated from H1, H2, and H3 headings in reading view, fixed sidebar position on right side, hierarchical indentation based on heading level, smooth scroll navigation to sections, toggle button only visible when headings exist, scroll offset to account for sticky header
 
 ## Design Direction
 The design should feel modern and vibrant - contemporary, energetic, and creative with bold colors and gradients. The interface should be visually engaging while maintaining excellent readability.

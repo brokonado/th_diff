@@ -1,4 +1,4 @@
-import { useState, memo, useCallback } from 'react'
+import { useState, memo, useCallback, useEffect } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -19,11 +19,17 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Toaster } from '@/components/ui/sonner'
-import { Plus, PencilSimple, Trash, Article, DotsThree, User } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, Article, DotsThree, User, ListMagnifyingGlass } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { ReferenceTooltipProvider } from '@/components/ReferenceTooltip'
+
+interface TocItem {
+  id: string
+  text: string
+  level: number
+}
 
 interface Reference {
   id: string
@@ -58,6 +64,8 @@ function App() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
+  const [tocItems, setTocItems] = useState<TocItem[]>([])
+  const [showToc, setShowToc] = useState(false)
 
   const calculateReadTime = (text: string): number => {
     const wordsPerMinute = 200
@@ -66,6 +74,29 @@ function App() {
     const wordCount = (tempDiv.textContent || '').trim().split(/\s+/).length
     return Math.max(1, Math.ceil(wordCount / wordsPerMinute))
   }
+
+  const extractTableOfContents = useCallback((html: string): TocItem[] => {
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = html
+    const headings = tempDiv.querySelectorAll('h1, h2, h3')
+    
+    return Array.from(headings).map((heading, index) => {
+      const level = parseInt(heading.tagName.substring(1))
+      const text = heading.textContent || ''
+      const id = `heading-${index}`
+      heading.id = id
+      
+      return { id, text, level }
+    })
+  }, [])
+
+  useEffect(() => {
+    if (selectedPost) {
+      const toc = extractTableOfContents(selectedPost.content)
+      setTocItems(toc)
+      setShowToc(toc.length > 0)
+    }
+  }, [selectedPost, extractTableOfContents])
 
   const handlePublish = useCallback(() => {
     const trimmedTitle = currentTitle.trim()
@@ -193,9 +224,25 @@ function App() {
   ]
 
   const RenderContent = memo(({ html, font, fontSize, textColor }: { html: string; font?: string; fontSize?: number; textColor?: string }) => {
+    useEffect(() => {
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = html
+      const headings = tempDiv.querySelectorAll('h1, h2, h3')
+      
+      headings.forEach((heading, index) => {
+        heading.id = `heading-${index}`
+      })
+      
+      const contentElement = document.querySelector('[data-article-content]')
+      if (contentElement) {
+        contentElement.innerHTML = tempDiv.innerHTML
+      }
+    }, [html])
+
     return (
       <>
         <div 
+          data-article-content
           dangerouslySetInnerHTML={{ __html: html }}
           className="prose prose-lg max-w-none leading-[1.7]"
           style={{ 
@@ -261,6 +308,7 @@ function App() {
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
+            scroll-margin-top: 6rem;
           }
 
           .prose h2 {
@@ -271,6 +319,7 @@ function App() {
             margin-bottom: 1rem;
             font-family: 'Space Grotesk', sans-serif;
             color: oklch(0.35 0.02 270);
+            scroll-margin-top: 6rem;
           }
 
           .prose h3 {
@@ -281,6 +330,7 @@ function App() {
             margin-bottom: 0.75rem;
             font-family: 'Space Grotesk', sans-serif;
             color: oklch(0.4 0.02 270);
+            scroll-margin-top: 6rem;
           }
 
           .prose ul,
@@ -438,6 +488,16 @@ function App() {
               Inkwell
             </button>
             <div className="flex items-center gap-3">
+              {tocItems.length > 0 && (
+                <Button
+                  onClick={() => setShowToc(!showToc)}
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-xl hover:bg-muted/80 transition-all duration-200 active:scale-95"
+                >
+                  <ListMagnifyingGlass size={24} weight={showToc ? "fill" : "regular"} />
+                </Button>
+              )}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
                   <Button variant="ghost" size="icon" className="rounded-xl hover:bg-muted/80 transition-all duration-200 active:scale-95">
@@ -487,13 +547,47 @@ function App() {
                 <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
               </div>
 
-              <div>
-                <RenderContent 
-                  html={selectedPost.content} 
-                  font={selectedPost.font}
-                  fontSize={selectedPost.fontSize}
-                  textColor={selectedPost.textColor}
-                />
+              <div className="relative">
+                {showToc && tocItems.length > 0 && (
+                  <div className="fixed top-32 right-8 w-64 max-h-[calc(100vh-10rem)] overflow-y-auto">
+                    <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-xl p-6 shadow-lg">
+                      <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Contents</h3>
+                      <nav>
+                        <ul className="space-y-2">
+                          {tocItems.map((item) => (
+                            <li
+                              key={item.id}
+                              style={{ paddingLeft: `${(item.level - 1) * 1}rem` }}
+                            >
+                              <a
+                                href={`#${item.id}`}
+                                onClick={(e) => {
+                                  e.preventDefault()
+                                  const element = document.getElementById(item.id)
+                                  if (element) {
+                                    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                                  }
+                                }}
+                                className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200 line-clamp-2 block"
+                              >
+                                {item.text}
+                              </a>
+                            </li>
+                          ))}
+                        </ul>
+                      </nav>
+                    </div>
+                  </div>
+                )}
+                
+                <div>
+                  <RenderContent 
+                    html={selectedPost.content} 
+                    font={selectedPost.font}
+                    fontSize={selectedPost.fontSize}
+                    textColor={selectedPost.textColor}
+                  />
+                </div>
               </div>
             </div>
           </article>
