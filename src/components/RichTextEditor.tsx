@@ -4,6 +4,12 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
 import { 
   TextB, 
   TextItalic, 
@@ -18,7 +24,8 @@ import {
   TextHOne,
   TextHTwo,
   Link as LinkIcon,
-  MinusCircle
+  MinusCircle,
+  TextAa
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -38,6 +45,8 @@ interface RichTextEditorProps {
   className?: string
   references: Reference[]
   onReferencesChange: (references: Reference[]) => void
+  selectedFont?: string
+  onFontChange?: (font: string) => void
 }
 
 export function RichTextEditor({
@@ -47,6 +56,8 @@ export function RichTextEditor({
   className,
   references,
   onReferencesChange,
+  selectedFont = 'crimson',
+  onFontChange,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const [referenceText, setReferenceText] = useState('')
@@ -60,6 +71,17 @@ export function RichTextEditor({
   const [linkText, setLinkText] = useState('')
   const [wordCount, setWordCount] = useState(0)
   const [charCount, setCharCount] = useState(0)
+
+  const fonts = [
+    { id: 'crimson', name: 'Crimson Pro', family: "'Crimson Pro', Georgia, serif" },
+    { id: 'lora', name: 'Lora', family: "'Lora', Georgia, serif" },
+    { id: 'merriweather', name: 'Merriweather', family: "'Merriweather', Georgia, serif" },
+    { id: 'playfair', name: 'Playfair Display', family: "'Playfair Display', Georgia, serif" },
+    { id: 'inter', name: 'Inter', family: "'Inter', system-ui, sans-serif" },
+    { id: 'roboto', name: 'Roboto', family: "'Roboto', system-ui, sans-serif" },
+    { id: 'source', name: 'Source Serif 4', family: "'Source Serif 4', Georgia, serif" },
+    { id: 'vollkorn', name: 'Vollkorn', family: "'Vollkorn', Georgia, serif" },
+  ]
 
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== value) {
@@ -393,6 +415,37 @@ export function RichTextEditor({
         <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 py-3 mb-8 transition-all duration-300">
           <div className="flex items-center justify-between mb-3">
             <div className="flex items-center gap-1">
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
+                  >
+                    <TextAa size={18} weight="bold" />
+                    <span className="text-xs font-medium">{fonts.find(f => f.id === selectedFont)?.name || 'Font'}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[200px] rounded-xl">
+                  {fonts.map((font) => (
+                    <DropdownMenuItem
+                      key={font.id}
+                      onClick={() => onFontChange?.(font.id)}
+                      className={cn(
+                        "cursor-pointer rounded-lg",
+                        selectedFont === font.id && "bg-accent/10 text-accent font-semibold"
+                      )}
+                      style={{ fontFamily: font.family }}
+                    >
+                      {font.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+              
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -636,6 +689,7 @@ export function RichTextEditor({
           data-placeholder={placeholder}
           style={{
             whiteSpace: 'pre-wrap',
+            fontFamily: fonts.find(f => f.id === selectedFont)?.family,
           }}
           suppressContentEditableWarning
         />

@@ -42,6 +42,7 @@ interface Post {
   updatedAt: number
   readTime: number
   references: Reference[]
+  font?: string
 }
 
 function App() {
@@ -49,6 +50,7 @@ function App() {
   const [currentTitle, setCurrentTitle] = useState('')
   const [currentContent, setCurrentContent] = useState('')
   const [currentReferences, setCurrentReferences] = useState<Reference[]>([])
+  const [currentFont, setCurrentFont] = useState('crimson')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
@@ -85,7 +87,8 @@ function App() {
                 content: currentContent, 
                 updatedAt: Date.now(), 
                 readTime,
-                references: currentReferences 
+                references: currentReferences,
+                font: currentFont 
               }
             : post
         )
@@ -100,6 +103,7 @@ function App() {
         updatedAt: Date.now(),
         readTime,
         references: currentReferences,
+        font: currentFont,
       }
       setPosts((currentPosts) => [newPost, ...(currentPosts || [])])
       toast.success('Story published')
@@ -108,6 +112,7 @@ function App() {
     setCurrentTitle('')
     setCurrentContent('')
     setCurrentReferences([])
+    setCurrentFont('crimson')
     setEditingId(null)
     setIsWriting(false)
   }
@@ -116,6 +121,7 @@ function App() {
     setCurrentTitle(post.title)
     setCurrentContent(post.content)
     setCurrentReferences(post.references || [])
+    setCurrentFont(post.font || 'crimson')
     setEditingId(post.id)
     setIsWriting(true)
     setSelectedPost(null)
@@ -132,6 +138,7 @@ function App() {
     setCurrentTitle('')
     setCurrentContent('')
     setCurrentReferences([])
+    setCurrentFont('crimson')
     setEditingId(null)
     setIsWriting(false)
   }
@@ -153,7 +160,18 @@ function App() {
     return text.slice(0, maxLength).trim() + '...'
   }
 
-  const RenderContent = ({ html, references }: { html: string; references: Reference[] }) => {
+  const fonts = [
+    { id: 'crimson', name: 'Crimson Pro', family: "'Crimson Pro', Georgia, serif" },
+    { id: 'lora', name: 'Lora', family: "'Lora', Georgia, serif" },
+    { id: 'merriweather', name: 'Merriweather', family: "'Merriweather', Georgia, serif" },
+    { id: 'playfair', name: 'Playfair Display', family: "'Playfair Display', Georgia, serif" },
+    { id: 'inter', name: 'Inter', family: "'Inter', system-ui, sans-serif" },
+    { id: 'roboto', name: 'Roboto', family: "'Roboto', system-ui, sans-serif" },
+    { id: 'source', name: 'Source Serif 4', family: "'Source Serif 4', Georgia, serif" },
+    { id: 'vollkorn', name: 'Vollkorn', family: "'Vollkorn', Georgia, serif" },
+  ]
+
+  const RenderContent = ({ html, references, font }: { html: string; references: Reference[]; font?: string }) => {
     useEffect(() => {
       const handleClick = (e: MouseEvent) => {
         const target = e.target as HTMLElement
@@ -175,6 +193,7 @@ function App() {
       <>
         <div 
           className="prose prose-lg max-w-none text-[20px] leading-[1.7] text-foreground/90"
+          style={{ fontFamily: fonts.find(f => f.id === font)?.family }}
           dangerouslySetInnerHTML={{ __html: html }}
         />
         <style>{`
@@ -460,7 +479,7 @@ function App() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
             >
-              <RenderContent html={selectedPost.content} references={selectedPost.references || []} />
+              <RenderContent html={selectedPost.content} references={selectedPost.references || []} font={selectedPost.font} />
             </motion.div>
           </motion.div>
         </article>
@@ -560,6 +579,8 @@ function App() {
                 placeholder="Tell your story..."
                 references={currentReferences}
                 onReferencesChange={setCurrentReferences}
+                selectedFont={currentFont}
+                onFontChange={setCurrentFont}
               />
             </motion.div>
           </motion.div>
