@@ -110,10 +110,10 @@ export function RichTextEditor({
   ]
 
   const fontSizes = [
-    { value: 16, label: 'Small' },
-    { value: 18, label: 'Medium' },
-    { value: 21, label: 'Large' },
-    { value: 24, label: 'Extra Large' },
+    { value: 16, label: 'Small', htmlSize: '2' },
+    { value: 18, label: 'Medium', htmlSize: '3' },
+    { value: 21, label: 'Large', htmlSize: '4' },
+    { value: 24, label: 'Extra Large', htmlSize: '5' },
   ]
 
   const textColors = [
@@ -386,6 +386,87 @@ export function RichTextEditor({
     document.execCommand('selectAll', false)
   }
 
+  const applyFontSizeToSelection = (size: number) => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const selectedText = range.toString()
+    
+    if (!selectedText) return
+    
+    const span = document.createElement('span')
+    span.style.fontSize = `${size}px`
+    span.textContent = selectedText
+    
+    range.deleteContents()
+    range.insertNode(span)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(span)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const applyFontFamilyToSelection = (fontId: string) => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const selectedText = range.toString()
+    
+    if (!selectedText) return
+    
+    const font = fonts.find(f => f.id === fontId)
+    if (!font) return
+    
+    const span = document.createElement('span')
+    span.style.fontFamily = font.family
+    span.textContent = selectedText
+    
+    range.deleteContents()
+    range.insertNode(span)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(span)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const applyTextColorToSelection = (colorId: string) => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const selectedText = range.toString()
+    
+    if (!selectedText) return
+    
+    const color = textColors.find(c => c.id === colorId)
+    if (!color) return
+    
+    const span = document.createElement('span')
+    span.style.color = color.color
+    span.textContent = selectedText
+    
+    range.deleteContents()
+    range.insertNode(span)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(span)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
   const openLinkDialog = () => {
     const selection = window.getSelection()
     if (!selection || selection.rangeCount === 0) return
@@ -625,18 +706,15 @@ export function RichTextEditor({
                     className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
                   >
                     <TextAa size={18} weight="bold" />
-                    <span className="text-xs font-medium">{fonts.find(f => f.id === selectedFont)?.name || 'Font'}</span>
+                    <span className="text-xs font-medium">Font</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[200px] rounded-xl">
                   {fonts.map((font) => (
                     <DropdownMenuItem
                       key={font.id}
-                      onClick={() => onFontChange?.(font.id)}
-                      className={cn(
-                        "cursor-pointer rounded-lg",
-                        selectedFont === font.id && "bg-accent/10 text-accent font-semibold"
-                      )}
+                      onClick={() => applyFontFamilyToSelection(font.id)}
+                      className="cursor-pointer rounded-lg"
                       style={{ fontFamily: font.family }}
                     >
                       {font.name}
@@ -654,18 +732,15 @@ export function RichTextEditor({
                     className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
                   >
                     <TextAa size={18} weight="fill" />
-                    <span className="text-xs font-medium">{fontSizes.find(s => s.value === fontSize)?.label || `${fontSize}px`}</span>
+                    <span className="text-xs font-medium">Size</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[160px] rounded-xl">
                   {fontSizes.map((size) => (
                     <DropdownMenuItem
                       key={size.value}
-                      onClick={() => onFontSizeChange?.(size.value)}
-                      className={cn(
-                        "cursor-pointer rounded-lg",
-                        fontSize === size.value && "bg-accent/10 text-accent font-semibold"
-                      )}
+                      onClick={() => applyFontSizeToSelection(size.value)}
+                      className="cursor-pointer rounded-lg"
                     >
                       {size.label} ({size.value}px)
                     </DropdownMenuItem>
@@ -682,18 +757,15 @@ export function RichTextEditor({
                     className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
                   >
                     <Palette size={18} weight="bold" />
-                    <span className="text-xs font-medium">{textColors.find(c => c.id === textColor)?.name || 'Color'}</span>
+                    <span className="text-xs font-medium">Color</span>
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="start" className="w-[160px] rounded-xl">
                   {textColors.map((color) => (
                     <DropdownMenuItem
                       key={color.id}
-                      onClick={() => onTextColorChange?.(color.id)}
-                      className={cn(
-                        "cursor-pointer rounded-lg flex items-center gap-2",
-                        textColor === color.id && "bg-accent/10 font-semibold"
-                      )}
+                      onClick={() => applyTextColorToSelection(color.id)}
+                      className="cursor-pointer rounded-lg flex items-center gap-2"
                     >
                       <div 
                         className="w-4 h-4 rounded-full border border-border" 
