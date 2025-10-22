@@ -3,7 +3,23 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
-import { TextB, TextItalic, Asterisk, X, Trash } from '@phosphor-icons/react'
+import { Separator } from '@/components/ui/separator'
+import { 
+  TextB, 
+  TextItalic, 
+  TextUnderline,
+  Asterisk, 
+  X, 
+  Trash, 
+  ListBullets,
+  ListNumbers,
+  Quotes,
+  Code,
+  TextHOne,
+  TextHTwo,
+  Link as LinkIcon,
+  MinusCircle
+} from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
 
@@ -39,6 +55,11 @@ export function RichTextEditor({
   const [selectionRange, setSelectionRange] = useState<Range | null>(null)
   const [selectedText, setSelectedText] = useState('')
   const savedSelectionRef = useRef<{ range: Range; text: string } | null>(null)
+  const [showLinkDialog, setShowLinkDialog] = useState(false)
+  const [linkUrl, setLinkUrl] = useState('')
+  const [linkText, setLinkText] = useState('')
+  const [wordCount, setWordCount] = useState(0)
+  const [charCount, setCharCount] = useState(0)
 
   useEffect(() => {
     if (editorRef.current && editorRef.current.innerHTML !== value) {
@@ -87,12 +108,166 @@ export function RichTextEditor({
   const handleInput = () => {
     if (editorRef.current) {
       onChange(editorRef.current.innerHTML)
+      
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = editorRef.current.innerHTML
+      const text = tempDiv.textContent || ''
+      const words = text.trim().split(/\s+/).filter(w => w.length > 0)
+      setWordCount(words.length)
+      setCharCount(text.length)
     }
   }
 
-  const applyFormat = (command: string) => {
-    document.execCommand(command, false, undefined)
+  useEffect(() => {
+    if (editorRef.current) {
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = value
+      const text = tempDiv.textContent || ''
+      const words = text.trim().split(/\s+/).filter(w => w.length > 0)
+      setWordCount(words.length)
+      setCharCount(text.length)
+    }
+  }, [value])
+
+  const applyFormat = (command: string, value?: string) => {
+    document.execCommand(command, false, value)
     editorRef.current?.focus()
+  }
+
+  const insertHeading = (level: number) => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const heading = document.createElement(`h${level}`)
+    heading.textContent = selection.toString() || `Heading ${level}`
+    
+    range.deleteContents()
+    range.insertNode(heading)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(heading)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const insertQuote = () => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const blockquote = document.createElement('blockquote')
+    blockquote.textContent = selection.toString() || 'Quote text here'
+    
+    range.deleteContents()
+    range.insertNode(blockquote)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(blockquote)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const insertCodeBlock = () => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const pre = document.createElement('pre')
+    const code = document.createElement('code')
+    code.textContent = selection.toString() || 'Code here'
+    pre.appendChild(code)
+    
+    range.deleteContents()
+    range.insertNode(pre)
+    
+    const newRange = document.createRange()
+    newRange.selectNodeContents(code)
+    newRange.collapse(false)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const insertDivider = () => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const range = selection.getRangeAt(0)
+    const hr = document.createElement('hr')
+    const br = document.createElement('br')
+    
+    range.deleteContents()
+    range.insertNode(br)
+    range.insertNode(hr)
+    
+    const newRange = document.createRange()
+    newRange.setStartAfter(br)
+    newRange.collapse(true)
+    selection.removeAllRanges()
+    selection.addRange(newRange)
+    
+    handleInput()
+  }
+
+  const openLinkDialog = () => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+    
+    const text = selection.toString().trim()
+    if (text) {
+      setLinkText(text)
+      setLinkUrl('')
+      setShowLinkDialog(true)
+      
+      const range = selection.getRangeAt(0).cloneRange()
+      savedSelectionRef.current = { range, text }
+    }
+  }
+
+  const insertLink = () => {
+    if (!linkUrl.trim()) return
+    
+    const rangeToUse = savedSelectionRef.current?.range
+    const textToUse = savedSelectionRef.current?.text || linkText
+    
+    if (!rangeToUse || !textToUse) return
+    
+    const link = document.createElement('a')
+    link.href = linkUrl
+    link.textContent = textToUse
+    link.className = 'editor-link'
+    link.target = '_blank'
+    link.rel = 'noopener noreferrer'
+    
+    try {
+      const clonedRange = rangeToUse.cloneRange()
+      clonedRange.deleteContents()
+      clonedRange.insertNode(link)
+      
+      handleInput()
+      
+      setLinkUrl('')
+      setLinkText('')
+      setShowLinkDialog(false)
+      savedSelectionRef.current = null
+      
+      const selection = window.getSelection()
+      if (selection) {
+        selection.removeAllRanges()
+      }
+      
+      editorRef.current?.focus()
+    } catch (e) {
+      console.error('Error inserting link:', e)
+    }
   }
 
   const addReference = () => {
@@ -183,6 +358,12 @@ export function RichTextEditor({
     } else if (e.key === 'i' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
       applyFormat('italic')
+    } else if (e.key === 'u' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      applyFormat('underline')
+    } else if (e.key === 'k' && (e.metaKey || e.ctrlKey)) {
+      e.preventDefault()
+      openLinkDialog()
     }
   }
 
@@ -210,44 +391,233 @@ export function RichTextEditor({
     <div className="relative flex gap-8">
       <div className="flex-1">
         <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 py-3 mb-8 transition-all duration-300">
-          <div className="flex items-center gap-2">
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
-                    onClick={() => applyFormat('bold')}
-                  >
-                    <TextB size={18} weight="bold" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="rounded-lg">
-                  <p>Bold (⌘B)</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+          <div className="flex items-center justify-between mb-3">
+            <div className="flex items-center gap-1">
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('bold')}
+                    >
+                      <TextB size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Bold (⌘B)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
 
-            <TooltipProvider>
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
-                    onClick={() => applyFormat('italic')}
-                  >
-                    <TextItalic size={18} weight="bold" />
-                  </Button>
-                </TooltipTrigger>
-                <TooltipContent side="bottom" className="rounded-lg">
-                  <p>Italic (⌘I)</p>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('italic')}
+                    >
+                      <TextItalic size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Italic (⌘I)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('underline')}
+                    >
+                      <TextUnderline size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Underline (⌘U)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => insertHeading(1)}
+                    >
+                      <TextHOne size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Heading 1</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => insertHeading(2)}
+                    >
+                      <TextHTwo size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Heading 2</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('insertUnorderedList')}
+                    >
+                      <ListBullets size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Bullet List</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={() => applyFormat('insertOrderedList')}
+                    >
+                      <ListNumbers size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Numbered List</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={insertQuote}
+                    >
+                      <Quotes size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Quote Block</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={insertCodeBlock}
+                    >
+                      <Code size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Code Block</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={openLinkDialog}
+                    >
+                      <LinkIcon size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Insert Link (⌘K)</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
+                      onClick={insertDivider}
+                    >
+                      <MinusCircle size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Divider</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
+            </div>
+
+            <div className="flex items-center gap-4 text-xs text-muted-foreground">
+              <span>{wordCount} words</span>
+              <span>·</span>
+              <span>{charCount} characters</span>
+              <span>·</span>
+              <span>{Math.max(1, Math.ceil(wordCount / 200))} min read</span>
+            </div>
           </div>
         </div>
 
@@ -285,6 +655,82 @@ export function RichTextEditor({
           [contenteditable] i,
           [contenteditable] em {
             font-style: italic;
+          }
+
+          [contenteditable] u {
+            text-decoration: underline;
+          }
+
+          [contenteditable] h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            font-family: 'Lora', 'Source Serif 4', serif;
+          }
+
+          [contenteditable] h2 {
+            font-size: 1.875rem;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-top: 1.75rem;
+            margin-bottom: 0.875rem;
+            font-family: 'Lora', 'Source Serif 4', serif;
+          }
+
+          [contenteditable] ul,
+          [contenteditable] ol {
+            margin: 1.5rem 0;
+            padding-left: 2rem;
+          }
+
+          [contenteditable] li {
+            margin: 0.5rem 0;
+            line-height: 1.7;
+          }
+
+          [contenteditable] blockquote {
+            margin: 2rem 0;
+            padding-left: 1.5rem;
+            border-left: 4px solid oklch(0.391 0.098 142.5);
+            font-style: italic;
+            color: oklch(0.35 0.007 256.85);
+          }
+
+          [contenteditable] pre {
+            margin: 2rem 0;
+            padding: 1.25rem;
+            background: oklch(0.97 0.003 286.27);
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+          }
+
+          [contenteditable] code {
+            font-family: 'Monaco', 'Menlo', monospace;
+          }
+
+          [contenteditable] hr {
+            margin: 3rem auto;
+            border: none;
+            border-top: 2px solid oklch(0.922 0.002 286.32);
+            max-width: 100px;
+          }
+
+          [contenteditable] .editor-link {
+            color: oklch(0.391 0.098 142.5);
+            text-decoration: underline;
+            text-decoration-color: oklch(0.391 0.098 142.5 / 0.3);
+            text-underline-offset: 2px;
+            transition: all 0.2s ease;
+          }
+
+          [contenteditable] .editor-link:hover {
+            color: oklch(0.25 0.15 142.5);
+            text-decoration-color: oklch(0.25 0.15 142.5);
           }
           
           [contenteditable] .reference-text {
@@ -598,6 +1044,94 @@ export function RichTextEditor({
                   </div>
                 </>
               )}
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {showLinkDialog && (
+          <motion.div
+            initial={{ opacity: 0, scale: 0.95 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.95 }}
+            transition={{ duration: 0.2 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
+            onClick={() => setShowLinkDialog(false)}
+          >
+            <motion.div
+              initial={{ y: 20 }}
+              animate={{ y: 0 }}
+              exit={{ y: 20 }}
+              className="bg-card border border-border rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-start justify-between mb-5">
+                <div>
+                  <h4 className="font-semibold text-base">Insert Link</h4>
+                  <p className="text-xs text-muted-foreground mt-1">Add a hyperlink to selected text</p>
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon"
+                  onClick={() => setShowLinkDialog(false)}
+                  className="h-8 w-8 rounded-full -mt-1 -mr-1"
+                >
+                  <X size={18} />
+                </Button>
+              </div>
+
+              <div className="space-y-4">
+                <div>
+                  <Label htmlFor="link-text" className="text-xs font-medium">Text</Label>
+                  <Input
+                    id="link-text"
+                    placeholder="Link text"
+                    value={linkText}
+                    onChange={(e) => setLinkText(e.target.value)}
+                    className="text-sm mt-1.5 rounded-lg"
+                  />
+                </div>
+                <div>
+                  <Label htmlFor="link-url" className="text-xs font-medium">URL</Label>
+                  <Input
+                    id="link-url"
+                    placeholder="https://example.com"
+                    value={linkUrl}
+                    onChange={(e) => setLinkUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        insertLink()
+                      }
+                    }}
+                    className="text-sm mt-1.5 rounded-lg"
+                    autoFocus
+                  />
+                </div>
+              </div>
+
+              <div className="flex justify-end gap-2 mt-6">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => setShowLinkDialog(false)}
+                  className="rounded-full"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={insertLink}
+                  disabled={!linkUrl.trim()}
+                  className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
+                >
+                  Insert Link
+                </Button>
+              </div>
             </motion.div>
           </motion.div>
         )}

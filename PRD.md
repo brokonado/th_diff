@@ -13,18 +13,18 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 ## Essential Features
 
 ### Write Story
-- **Functionality**: Full-screen distraction-free writing experience with title and rich text content fields, supporting bold, italic, and reference annotations
-- **Purpose**: Create long-form content with focus on writing, not interface, while allowing for text formatting and scholarly references
+- **Functionality**: Full-screen distraction-free writing experience with title and rich text content fields, supporting bold, italic, underline, headings, lists, quotes, code blocks, links, dividers, and reference annotations with live word/character count
+- **Purpose**: Create long-form content with focus on writing, not interface, while allowing comprehensive text formatting, links, and scholarly references
 - **Trigger**: Click "Write" button in header
-- **Progression**: Click Write → Full-screen editor loads → Add title → Write story with formatting toolbar → Apply bold/italic → Add references/nota benes → Click Publish → Return to story list
-- **Success criteria**: Clean interface, large readable text, formatting toolbar with bold/italic/reference buttons, references show on hover, auto-saves story with calculated read time
+- **Progression**: Click Write → Full-screen editor loads → Add title → Write story with formatting toolbar → Apply bold/italic/underline/headings/lists/quotes/code → Insert links → Add dividers → Add references → Monitor word count → Click Publish → Return to story list
+- **Success criteria**: Clean interface, large readable text, comprehensive formatting toolbar (bold/italic/underline/H1/H2/bullet lists/numbered lists/quotes/code/links/dividers/references), real-time word count and estimated read time, references show on hover, auto-saves story with calculated read time, keyboard shortcuts work (⌘B, ⌘I, ⌘U, ⌘K)
 
 ### Read Story
-- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic), and interactive reference annotations
-- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support
+- **Functionality**: Full-screen reading view with optimized typography, formatted text (bold/italic/underline/headings/lists/quotes/code/links), and interactive reference annotations
+- **Purpose**: Provide immersive reading experience similar to Medium with scholarly reference support and comprehensive formatting
 - **Trigger**: Click on any story from the list
-- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content → Hover over reference numbers to see nota benes → Can edit/delete via menu
-- **Success criteria**: Content centered at optimal reading width (680px), readable font size (21px), proper line height, formatted text renders correctly, references appear as superscript numbers with hover tooltips
+- **Progression**: Click story → Full article loads → Displays title, metadata, formatted content with headings/lists/quotes/code → Hover over reference numbers to see nota benes → Click links → Can edit/delete via menu
+- **Success criteria**: Content centered at optimal reading width (680px), readable font size (21px), proper line height, all formatted text renders correctly (headings, lists, quotes, code blocks, links, dividers), references appear with hover tooltips, links are clickable
 
 ### Browse Stories
 - **Functionality**: Display all stories in a list format with titles, excerpts, and metadata
@@ -34,11 +34,11 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 - **Success criteria**: All stories visible, newest first, clean layout, smooth hover interactions
 
 ### Edit Story
-- **Functionality**: Modify existing story title and formatted content with all editing capabilities
-- **Purpose**: Refine and update published stories while maintaining formatting and references
+- **Functionality**: Modify existing story title and formatted content with all editing capabilities including headings, lists, quotes, code, links, and references
+- **Purpose**: Refine and update published stories while maintaining all formatting, links, and references
 - **Trigger**: Click edit button on story card or in reading view menu
-- **Progression**: Click edit → Full-screen editor loads with existing content and formatting → Modify text/formatting/references → Publish → Return to updated story
-- **Success criteria**: Original content and formatting loads correctly, references preserved, changes persist, smooth transitions
+- **Progression**: Click edit → Full-screen editor loads with existing content and formatting → Modify text/formatting/references/links → Publish → Return to updated story
+- **Success criteria**: Original content and all formatting loads correctly (headings, lists, quotes, code, links, dividers), references preserved, changes persist, smooth transitions
 
 ### Delete Story
 - **Functionality**: Permanently remove stories
@@ -57,13 +57,16 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 ## Edge Case Handling
 - **Empty Stories**: Prevent publishing without both title and content
 - **Very Long Stories**: Support unlimited text length with optimal reading layout
-- **Rich Text Formatting**: Properly handle bold, italic, and mixed formatting
+- **Rich Text Formatting**: Properly handle bold, italic, underline, headings (H1, H2), bullet lists, numbered lists, blockquotes, code blocks, links, dividers, and mixed formatting
 - **References**: Support multiple reference markers with unique numbering, handle hover interactions
+- **Links**: Support external links with proper target="_blank" and security attributes
+- **Word/Character Count**: Live counting in editor toolbar with estimated read time
 - **Read Time Calculation**: Automatically calculate based on text content (stripping HTML) at 200 words/min
 - **No Stories State**: Show inspirational empty state
 - **Edit Cancellation**: Clicking logo while editing cancels and returns to home
 - **Navigation**: Maintain clear navigation between list, reading, and writing views
-- **Keyboard Shortcuts**: Support Cmd/Ctrl+B for bold, Cmd/Ctrl+I for italic
+- **Keyboard Shortcuts**: Support ⌘B (bold), ⌘I (italic), ⌘U (underline), ⌘K (insert link)
+- **Link Dialog**: Modal interface for inserting links with text and URL fields
 
 ## Design Direction
 The design should feel like Medium - sophisticated, literary, and elegant with a strong focus on typography and readability. The interface should be minimal and refined, letting the content be the hero.
@@ -103,31 +106,40 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
 
 - **Components**:
   - `Input` - Large borderless input for story titles
-  - `RichTextEditor` - Custom contentEditable-based editor with formatting toolbar
+  - `RichTextEditor` - Custom contentEditable-based editor with comprehensive formatting toolbar
   - `Button` - Rounded buttons for actions (Write, Publish, Edit, Delete, Format)
   - `AlertDialog` - Confirmation for destructive actions
   - `DropdownMenu` - Story options menu in reading view
-  - `Separator` - Divider between article metadata and content
-  - `Tooltip` - Display reference text on hover
+  - `Separator` - Divider between article metadata and content, toolbar sections
+  - `Tooltip` - Display reference text and button hints on hover
   - `Popover` - Interface for adding references/nota benes
+  - Modal Dialog - Link insertion interface
   
 - **Customizations**:
-  - ContentEditable rich text editor with formatting support
-  - Sticky formatting toolbar (bold, italic, reference buttons)
-  - Reference markers as green superscript numbers with hover tooltips
+  - ContentEditable rich text editor with comprehensive formatting support
+  - Sticky formatting toolbar (bold, italic, underline, H1, H2, bullet list, numbered list, quote, code, link, divider, reference buttons)
+  - Live word count, character count, and estimated read time display
+  - Reference markers as green highlighted text with hover tooltips
   - Borderless large text inputs that blend into the page
   - Sticky header with backdrop blur effect
   - Full-screen reading view centered at 680px max width
-  - Full-screen writing view centered at 740px max width
+  - Full-screen writing view centered at 1200px max width (to accommodate sidebar)
   - Story list at 1000px max width for comfortable browsing
+  - Link dialog modal for inserting hyperlinks
   
 - **States**:
-  - Buttons: Rounded-full style, primary/accent colors, subtle hover effects
+  - Buttons: Rounded-full style, primary/accent colors, subtle hover effects, icon-only with tooltips
   - Inputs: Borderless with focus ring removed, seamless integration
   - Story cards: Hover reveals edit/delete actions, text color changes on hover
-  - Reading view: Clean single-column layout, generous line height, formatted text rendering
-  - Formatting toolbar: Sticky at top of editor, icon buttons for bold/italic/reference
-  - References: Green superscript numbers, hover shows tooltip with reference text
+  - Reading view: Clean single-column layout, generous line height, all formatting rendered
+  - Formatting toolbar: Sticky at top of editor, organized icon buttons with separators, live stats display
+  - References: Green highlighted text with background, hover shows tooltip with reference text
+  - Links: Green color with underline, hover effects, open in new tab
+  - Headings: Serif font, larger sizes, proper spacing
+  - Lists: Proper indentation and spacing
+  - Quotes: Left border accent, italic, indented
+  - Code blocks: Monospace font, gray background, rounded corners
+  - Dividers: Centered horizontal rule with limited width
   
 - **Icon Selection**:
   - Plus (start writing)
@@ -138,7 +150,17 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
   - User (author avatar placeholder)
   - TextB (bold formatting)
   - TextItalic (italic formatting)
+  - TextUnderline (underline formatting)
+  - TextHOne (heading 1)
+  - TextHTwo (heading 2)
+  - ListBullets (bullet list)
+  - ListNumbers (numbered list)
+  - Quotes (blockquote)
+  - Code (code block)
+  - Link (insert link)
+  - MinusCircle (divider)
   - Asterisk (add reference/nota bene)
+  - X (close dialogs)
   
 - **Spacing**:
   - Article max width: 680px (optimal reading)

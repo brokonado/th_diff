@@ -188,6 +188,84 @@ function App() {
           .prose em {
             font-style: italic;
           }
+
+          .prose u {
+            text-decoration: underline;
+          }
+
+          .prose h1 {
+            font-size: 2.25rem;
+            font-weight: 700;
+            line-height: 1.2;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            font-family: 'Lora', 'Source Serif 4', serif;
+          }
+
+          .prose h2 {
+            font-size: 1.875rem;
+            font-weight: 600;
+            line-height: 1.3;
+            margin-top: 1.75rem;
+            margin-bottom: 0.875rem;
+            font-family: 'Lora', 'Source Serif 4', serif;
+          }
+
+          .prose ul,
+          .prose ol {
+            margin: 1.5rem 0;
+            padding-left: 2rem;
+          }
+
+          .prose li {
+            margin: 0.5rem 0;
+            line-height: 1.7;
+          }
+
+          .prose blockquote {
+            margin: 2rem 0;
+            padding-left: 1.5rem;
+            border-left: 4px solid oklch(0.391 0.098 142.5);
+            font-style: italic;
+            color: oklch(0.35 0.007 256.85);
+          }
+
+          .prose pre {
+            margin: 2rem 0;
+            padding: 1.25rem;
+            background: oklch(0.97 0.003 286.27);
+            border-radius: 0.5rem;
+            overflow-x: auto;
+            font-family: 'Monaco', 'Menlo', monospace;
+            font-size: 0.875rem;
+            line-height: 1.6;
+          }
+
+          .prose code {
+            font-family: 'Monaco', 'Menlo', monospace;
+          }
+
+          .prose hr {
+            margin: 3rem auto;
+            border: none;
+            border-top: 2px solid oklch(0.922 0.002 286.32);
+            max-width: 100px;
+          }
+
+          .prose .editor-link,
+          .prose a:not(.reference-text) {
+            color: oklch(0.391 0.098 142.5);
+            text-decoration: underline;
+            text-decoration-color: oklch(0.391 0.098 142.5 / 0.3);
+            text-underline-offset: 2px;
+            transition: all 0.2s ease;
+          }
+
+          .prose .editor-link:hover,
+          .prose a:not(.reference-text):hover {
+            color: oklch(0.25 0.15 142.5);
+            text-decoration-color: oklch(0.25 0.15 142.5);
+          }
           
           .prose .reference-text {
             position: relative;
