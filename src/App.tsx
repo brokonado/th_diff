@@ -646,14 +646,14 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[580px] mx-auto px-8 py-20">
+        <div className="max-w-[720px] mx-auto px-4 py-20">
           <div className="space-y-8">
             <div>
               <Input
                 value={currentTitle}
                 onChange={(e) => setCurrentTitle(e.target.value)}
                 placeholder="Give your story a title..."
-                className="text-[48px] leading-[1.15] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-3 placeholder:text-muted-foreground/40 transition-all duration-200 bg-transparent"
+                className="text-[42px] leading-[1.15] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-3 placeholder:text-muted-foreground/40 transition-all duration-200 bg-transparent"
               />
             </div>
             
