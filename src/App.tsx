@@ -174,14 +174,18 @@ function App() {
     return (
       <>
         <div 
-          className="prose prose-lg max-w-none text-[21px] leading-[1.58] font-serif text-foreground/90"
+          className="prose prose-lg max-w-none text-[20px] leading-[1.7] text-foreground/90"
           dangerouslySetInnerHTML={{ __html: html }}
         />
         <style>{`
+          .prose {
+            font-family: 'Crimson Pro', Georgia, serif;
+          }
+
           .prose b,
           .prose strong {
             font-weight: 600;
-            color: oklch(0.145 0.007 256.85);
+            color: oklch(0.25 0.02 270);
           }
           
           .prose i,
@@ -191,122 +195,147 @@ function App() {
 
           .prose u {
             text-decoration: underline;
+            text-decoration-color: oklch(0.65 0.22 180 / 0.4);
+            text-underline-offset: 3px;
           }
 
           .prose h1 {
-            font-size: 2.25rem;
+            font-size: 2.5rem;
             font-weight: 700;
-            line-height: 1.2;
-            margin-top: 2rem;
-            margin-bottom: 1rem;
-            font-family: 'Lora', 'Source Serif 4', serif;
+            line-height: 1.15;
+            margin-top: 2.5rem;
+            margin-bottom: 1.25rem;
+            font-family: 'Space Grotesk', sans-serif;
+            background: linear-gradient(135deg, oklch(0.45 0.2 285), oklch(0.55 0.18 320));
+            -webkit-background-clip: text;
+            background-clip: text;
+            -webkit-text-fill-color: transparent;
           }
 
           .prose h2 {
-            font-size: 1.875rem;
+            font-size: 2rem;
             font-weight: 600;
-            line-height: 1.3;
-            margin-top: 1.75rem;
-            margin-bottom: 0.875rem;
-            font-family: 'Lora', 'Source Serif 4', serif;
+            line-height: 1.25;
+            margin-top: 2rem;
+            margin-bottom: 1rem;
+            font-family: 'Space Grotesk', sans-serif;
+            color: oklch(0.35 0.02 270);
           }
 
           .prose ul,
           .prose ol {
-            margin: 1.5rem 0;
-            padding-left: 2rem;
+            margin: 1.75rem 0;
+            padding-left: 2.25rem;
           }
 
           .prose li {
-            margin: 0.5rem 0;
-            line-height: 1.7;
+            margin: 0.75rem 0;
+            line-height: 1.8;
+          }
+
+          .prose li::marker {
+            color: oklch(0.65 0.22 180);
+            font-weight: 600;
           }
 
           .prose blockquote {
-            margin: 2rem 0;
-            padding-left: 1.5rem;
-            border-left: 4px solid oklch(0.391 0.098 142.5);
+            margin: 2.5rem 0;
+            padding: 1.5rem 2rem;
+            border-left: 5px solid oklch(0.45 0.2 285);
+            background: oklch(0.97 0.008 280);
+            border-radius: 0 1rem 1rem 0;
             font-style: italic;
-            color: oklch(0.35 0.007 256.85);
+            color: oklch(0.4 0.02 270);
+            box-shadow: 0 2px 8px oklch(0 0 0 / 0.04);
           }
 
           .prose pre {
-            margin: 2rem 0;
-            padding: 1.25rem;
-            background: oklch(0.97 0.003 286.27);
-            border-radius: 0.5rem;
+            margin: 2.5rem 0;
+            padding: 1.75rem;
+            background: oklch(0.95 0.01 275);
+            border-radius: 1rem;
             overflow-x: auto;
             font-family: 'Monaco', 'Menlo', monospace;
-            font-size: 0.875rem;
-            line-height: 1.6;
+            font-size: 0.9rem;
+            line-height: 1.7;
+            border: 1px solid oklch(0.88 0.01 275);
+            box-shadow: 0 4px 12px oklch(0 0 0 / 0.05);
           }
 
           .prose code {
             font-family: 'Monaco', 'Menlo', monospace;
+            background: oklch(0.95 0.01 275);
+            padding: 0.2rem 0.5rem;
+            border-radius: 0.375rem;
+            font-size: 0.9em;
           }
 
           .prose hr {
-            margin: 3rem auto;
+            margin: 4rem auto;
             border: none;
-            border-top: 2px solid oklch(0.922 0.002 286.32);
-            max-width: 100px;
+            height: 4px;
+            background: linear-gradient(to right, transparent, oklch(0.45 0.2 285), oklch(0.55 0.18 320), oklch(0.65 0.22 180), transparent);
+            max-width: 200px;
+            border-radius: 2px;
           }
 
           .prose .editor-link,
           .prose a:not(.reference-text) {
-            color: oklch(0.391 0.098 142.5);
+            color: oklch(0.45 0.2 285);
             text-decoration: underline;
-            text-decoration-color: oklch(0.391 0.098 142.5 / 0.3);
-            text-underline-offset: 2px;
+            text-decoration-color: oklch(0.45 0.2 285 / 0.3);
+            text-underline-offset: 3px;
             transition: all 0.2s ease;
+            font-weight: 500;
           }
 
           .prose .editor-link:hover,
           .prose a:not(.reference-text):hover {
-            color: oklch(0.25 0.15 142.5);
-            text-decoration-color: oklch(0.25 0.15 142.5);
+            color: oklch(0.35 0.25 285);
+            text-decoration-color: oklch(0.35 0.25 285);
           }
           
           .prose .reference-text {
             position: relative;
-            color: oklch(0.391 0.098 142.5);
+            color: oklch(0.65 0.22 180);
             cursor: help;
             text-decoration: none;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             display: inline;
-            background: linear-gradient(to right, oklch(0.391 0.098 142.5 / 0.15) 0%, oklch(0.391 0.098 142.5 / 0.15) 100%);
-            background-size: 0% 2px;
+            background: linear-gradient(to right, oklch(0.65 0.22 180 / 0.15) 0%, oklch(0.65 0.22 180 / 0.15) 100%);
+            background-size: 0% 3px;
             background-repeat: no-repeat;
             background-position: left bottom;
-            padding: 2px 6px;
-            margin: 0 1px;
-            border-radius: 4px;
-            box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
+            padding: 3px 8px;
+            margin: 0 2px;
+            border-radius: 0.5rem;
+            box-shadow: 0 0 0 0 oklch(0.65 0.22 180 / 0);
+            font-weight: 600;
           }
           
           .prose .reference-text::before {
             content: '';
             position: absolute;
             inset: 0;
-            background: oklch(0.391 0.098 142.5 / 0.08);
-            border-radius: 4px;
+            background: oklch(0.65 0.22 180 / 0.1);
+            border-radius: 0.5rem;
             opacity: 1;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             pointer-events: none;
           }
           
           .prose .reference-text:hover {
-            color: oklch(0.25 0.15 142.5);
-            background-size: 100% 2px;
+            color: oklch(0.55 0.24 180);
+            background-size: 100% 3px;
             box-shadow: 
-              0 0 0 0 oklch(0.391 0.098 142.5 / 0),
-              0 2px 8px oklch(0.391 0.098 142.5 / 0.15),
-              0 8px 24px oklch(0.391 0.098 142.5 / 0.1);
+              0 0 0 0 oklch(0.65 0.22 180 / 0),
+              0 4px 12px oklch(0.65 0.22 180 / 0.2),
+              0 12px 32px oklch(0.65 0.22 180 / 0.15);
             transform: translateY(-1px);
           }
           
           .prose .reference-text:hover::before {
-            background: oklch(0.391 0.098 142.5 / 0.15);
+            background: oklch(0.65 0.22 180 / 0.2);
           }
           
           .prose .reference-text[data-ref-url] {
@@ -314,16 +343,16 @@ function App() {
           }
           
           .prose .reference-text[data-ref-url]:hover {
-            color: oklch(0.22 0.16 142.5);
+            color: oklch(0.5 0.26 180);
             box-shadow: 
-              0 0 0 0 oklch(0.391 0.098 142.5 / 0),
-              0 3px 12px oklch(0.391 0.098 142.5 / 0.2),
-              0 10px 32px oklch(0.391 0.098 142.5 / 0.15);
-            transform: translateY(-1.5px);
+              0 0 0 0 oklch(0.65 0.22 180 / 0),
+              0 6px 16px oklch(0.65 0.22 180 / 0.25),
+              0 16px 48px oklch(0.65 0.22 180 / 0.2);
+            transform: translateY(-2px);
           }
           
           .prose .reference-text[data-ref-url]:hover::before {
-            background: oklch(0.391 0.098 142.5 / 0.2);
+            background: oklch(0.65 0.22 180 / 0.25);
           }
         `}</style>
       </>
@@ -333,7 +362,7 @@ function App() {
   if (selectedPost) {
     return (
       <motion.div 
-        className="min-h-screen bg-background"
+        className="min-h-screen"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -343,33 +372,36 @@ function App() {
         <Toaster position="top-center" />
         
         <motion.header 
-          className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60"
+          className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
           initial={{ y: -16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
             <button 
               onClick={() => setSelectedPost(null)}
-              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-all duration-300 active:scale-95"
+              className="text-2xl font-bold tracking-tight hover:text-primary transition-all duration-300 active:scale-95 flex items-center gap-2"
             >
-              Medium
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+                <Article size={20} weight="bold" className="text-primary-foreground" />
+              </div>
+              Inkwell
             </button>
             <div className="flex items-center gap-3">
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-full hover:bg-muted/80 transition-all duration-200 active:scale-95">
+                  <Button variant="ghost" size="icon" className="rounded-xl hover:bg-muted/80 transition-all duration-200 active:scale-95">
                     <DotsThree size={24} weight="bold" />
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[160px]">
-                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)} className="cursor-pointer">
+                <DropdownMenuContent align="end" className="min-w-[160px] rounded-xl">
+                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)} className="cursor-pointer rounded-lg">
                     <PencilSimple className="mr-2" size={18} />
                     Edit story
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => setDeleteId(selectedPost.id)}
-                    className="text-destructive cursor-pointer"
+                    className="text-destructive cursor-pointer rounded-lg"
                   >
                     <Trash className="mr-2" size={18} />
                     Delete story
@@ -380,14 +412,14 @@ function App() {
           </div>
         </motion.header>
 
-        <article className="max-w-[1000px] mx-auto px-6 py-16">
+        <article className="max-w-[1200px] mx-auto px-8 py-20">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
           >
             <motion.h1 
-              className="text-[42px] leading-[1.2] font-bold tracking-tight mb-6 font-serif"
+              className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
@@ -396,16 +428,16 @@ function App() {
             </motion.h1>
             
             <motion.div 
-              className="flex items-center gap-3 mb-10"
+              className="flex items-center gap-4 mb-12"
               initial={{ opacity: 0, y: 8 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="w-12 h-12 rounded-full bg-muted flex items-center justify-center ring-1 ring-border/40">
-                <User size={24} weight="fill" className="text-muted-foreground" />
+              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
+                <User size={28} weight="fill" className="text-primary" />
               </div>
               <div className="flex flex-col">
-                <span className="text-sm font-medium">You</span>
+                <span className="text-base font-semibold">You</span>
                 <div className="flex items-center gap-2 text-sm text-muted-foreground">
                   <span>{formatDate(selectedPost.updatedAt)}</span>
                   <span>·</span>
@@ -420,7 +452,7 @@ function App() {
               transition={{ duration: 0.4, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
               style={{ transformOrigin: 'left' }}
             >
-              <Separator className="mb-10 bg-border/60" />
+              <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
             </motion.div>
 
             <motion.div
@@ -434,18 +466,18 @@ function App() {
         </article>
 
         <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-          <AlertDialogContent className="rounded-2xl">
+          <AlertDialogContent className="rounded-3xl border-2">
             <AlertDialogHeader>
-              <AlertDialogTitle>Delete story?</AlertDialogTitle>
-              <AlertDialogDescription>
+              <AlertDialogTitle className="text-2xl">Delete story?</AlertDialogTitle>
+              <AlertDialogDescription className="text-base">
                 Deletion is not reversible, and the story will be completely deleted.
               </AlertDialogDescription>
             </AlertDialogHeader>
             <AlertDialogFooter>
-              <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+              <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
               <AlertDialogAction
                 onClick={() => deleteId && handleDelete(deleteId)}
-                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full"
+                className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-xl"
               >
                 Delete
               </AlertDialogAction>
@@ -459,7 +491,7 @@ function App() {
   if (isWriting) {
     return (
       <motion.div 
-        className="min-h-screen bg-background"
+        className="min-h-screen"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -469,24 +501,27 @@ function App() {
         <Toaster position="top-center" />
         
         <motion.header 
-          className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60"
+          className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
           initial={{ y: -16, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
           transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
         >
-          <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
+          <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
             <button 
               onClick={handleCancel}
-              className="text-2xl font-serif font-semibold tracking-tight hover:text-foreground/70 transition-all duration-300 active:scale-95"
+              className="text-2xl font-bold tracking-tight hover:text-primary transition-all duration-300 active:scale-95 flex items-center gap-2"
             >
-              Medium
+              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+                <Article size={20} weight="bold" className="text-primary-foreground" />
+              </div>
+              Inkwell
             </button>
             <div className="flex items-center gap-3">
               <Button 
                 onClick={handlePublish}
                 disabled={!currentTitle.trim() || !currentContent.trim()}
-                className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full px-5 shadow-sm hover:shadow-md transition-all duration-200 active:scale-95 disabled:opacity-50"
-                size="sm"
+                className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-6 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 disabled:opacity-50 font-semibold"
+                size="default"
               >
                 Publish
               </Button>
@@ -494,7 +529,7 @@ function App() {
           </div>
         </motion.header>
 
-        <div className="max-w-[1200px] mx-auto px-6 py-16">
+        <div className="max-w-[1400px] mx-auto px-8 py-20">
           <motion.div
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
@@ -509,8 +544,8 @@ function App() {
               <Input
                 value={currentTitle}
                 onChange={(e) => setCurrentTitle(e.target.value)}
-                placeholder="Title"
-                className="text-[42px] leading-[1.2] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-2 placeholder:text-muted-foreground/40 font-serif transition-all duration-200"
+                placeholder="Give your story a title..."
+                className="text-[48px] leading-[1.15] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-3 placeholder:text-muted-foreground/40 transition-all duration-200 bg-transparent"
               />
             </motion.div>
             
@@ -535,7 +570,7 @@ function App() {
 
   return (
     <motion.div 
-      className="min-h-screen bg-background"
+      className="min-h-screen"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       exit={{ opacity: 0 }}
@@ -545,59 +580,62 @@ function App() {
       <Toaster position="top-center" />
       
       <motion.header 
-        className="sticky top-0 z-50 bg-background/90 backdrop-blur-xl border-b border-border/60"
+        className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
         initial={{ y: -16, opacity: 0 }}
         animate={{ y: 0, opacity: 1 }}
         transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
       >
-        <div className="max-w-[1400px] mx-auto px-6 h-16 flex items-center justify-between">
-          <h1 className="text-2xl font-serif font-semibold tracking-tight">
-            Medium
+        <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
+          <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+              <Article size={20} weight="bold" className="text-primary-foreground" />
+            </div>
+            Inkwell
           </h1>
           <Button 
             onClick={() => setIsWriting(true)}
-            className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full gap-2 shadow-sm hover:shadow-md transition-all duration-200 active:scale-95"
-            size="sm"
+            className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl gap-2 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 font-semibold"
+            size="default"
           >
-            <Plus size={18} weight="bold" />
+            <Plus size={20} weight="bold" />
             Write
           </Button>
         </div>
       </motion.header>
 
-      <main className="max-w-[1400px] mx-auto px-6 py-16">
+      <main className="max-w-[1600px] mx-auto px-8 py-20">
         {!posts || posts.length === 0 ? (
           <motion.div
             initial={{ opacity: 0, scale: 0.96 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ delay: 0.2, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="text-center py-24"
+            className="text-center py-32"
           >
             <motion.div 
-              className="flex justify-center mb-8"
+              className="flex justify-center mb-10"
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.3, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="p-10 bg-muted/30 rounded-full">
-                <Article size={80} weight="duotone" className="text-muted-foreground" />
+              <div className="p-12 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-3xl shadow-xl">
+                <Article size={96} weight="duotone" className="text-primary" />
               </div>
             </motion.div>
             <motion.h2 
-              className="text-4xl font-serif font-semibold mb-5"
+              className="text-5xl font-bold mb-6 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.4, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              Write and publish on Medium
+              Start Your Writing Journey
             </motion.h2>
             <motion.p 
-              className="text-lg text-muted-foreground mb-10 max-w-md mx-auto leading-relaxed"
+              className="text-xl text-muted-foreground mb-12 max-w-xl mx-auto leading-relaxed"
               initial={{ opacity: 0, y: 10 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ delay: 0.5, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              Share your thinking, your expertise, and your stories to the people who follow you.
+              Share your stories, ideas, and expertise with the world. Create compelling content that resonates.
             </motion.p>
             <motion.div
               initial={{ opacity: 0, y: 10 }}
@@ -606,26 +644,26 @@ function App() {
             >
               <Button
                 onClick={() => setIsWriting(true)}
-                className="bg-primary hover:bg-primary/90 text-primary-foreground rounded-full px-8 py-6 text-base shadow-md hover:shadow-lg transition-all duration-300 active:scale-95"
+                className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-10 py-7 text-lg shadow-2xl hover:shadow-3xl transition-all duration-300 active:scale-95 font-semibold"
               >
-                <Plus className="mr-2" size={20} weight="bold" />
-                Start writing
+                <Plus className="mr-2" size={24} weight="bold" />
+                Create Your First Story
               </Button>
             </motion.div>
           </motion.div>
         ) : (
-          <div className="max-w-[1000px] mx-auto">
+          <div className="max-w-[1400px] mx-auto">
             <motion.div 
-              className="mb-12"
+              className="mb-16"
               initial={{ opacity: 0, y: 16 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              <h2 className="text-4xl font-serif font-semibold mb-3">Your stories</h2>
-              <p className="text-muted-foreground text-lg">Manage your published stories</p>
+              <h2 className="text-5xl font-bold mb-4 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">Your Stories</h2>
+              <p className="text-muted-foreground text-xl">Manage and explore your published content</p>
             </motion.div>
 
-            <div className="space-y-10">
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               <AnimatePresence mode="popLayout">
                 {(posts || []).map((post, index) => (
                   <motion.article
@@ -642,33 +680,33 @@ function App() {
                     className="group cursor-pointer"
                     onClick={() => setSelectedPost(post)}
                   >
-                    <div className="flex gap-8 pb-10 border-b border-border/60 hover:border-border transition-all duration-300">
-                      <div className="flex-1">
+                    <div className="h-full p-8 bg-card/60 backdrop-blur-sm border border-border/60 rounded-2xl hover:shadow-2xl hover:border-primary/30 transition-all duration-300 hover:-translate-y-1">
+                      <div className="flex flex-col h-full">
                         <motion.div 
-                          className="flex items-center gap-2 mb-4"
+                          className="flex items-center gap-3 mb-5"
                           initial={{ opacity: 0, x: -8 }}
                           animate={{ opacity: 1, x: 0 }}
                           transition={{ delay: 0.1 + index * 0.05, duration: 0.3 }}
                         >
-                          <div className="w-6 h-6 rounded-full bg-muted flex items-center justify-center ring-1 ring-border/40">
-                            <User size={14} weight="fill" className="text-muted-foreground" />
+                          <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
+                            <User size={16} weight="fill" className="text-primary" />
                           </div>
-                          <span className="text-sm font-medium">You</span>
+                          <span className="text-sm font-semibold">You</span>
                         </motion.div>
                         
-                        <h3 className="text-2xl font-bold font-serif mb-3 group-hover:text-foreground/70 transition-all duration-300 line-clamp-2">
+                        <h3 className="text-2xl font-bold mb-4 group-hover:text-primary transition-all duration-300 line-clamp-2 min-h-[3.5rem]">
                           {post.title}
                         </h3>
                         
-                        <p className="text-base text-muted-foreground mb-5 line-clamp-2 leading-relaxed">
-                          {getExcerpt(post.content)}
+                        <p className="text-base text-muted-foreground mb-6 line-clamp-3 leading-relaxed flex-grow">
+                          {getExcerpt(post.content, 180)}
                         </p>
                         
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-3 text-sm text-muted-foreground">
+                        <div className="flex items-center justify-between pt-4 border-t border-border/40">
+                          <div className="flex items-center gap-3 text-sm text-muted-foreground font-medium">
                             <span>{formatDate(post.updatedAt)}</span>
                             <span>·</span>
-                            <span>{post.readTime} min read</span>
+                            <span>{post.readTime} min</span>
                           </div>
                           
                           <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
@@ -679,7 +717,7 @@ function App() {
                               }}
                               variant="ghost"
                               size="sm"
-                              className="h-9 px-4 rounded-full hover:bg-muted/80 transition-all duration-200 active:scale-95"
+                              className="h-9 px-4 rounded-xl hover:bg-primary/10 hover:text-primary transition-all duration-200 active:scale-95"
                             >
                               <PencilSimple className="mr-1.5" size={16} />
                               Edit
@@ -692,7 +730,7 @@ function App() {
                               }}
                               variant="ghost"
                               size="sm"
-                              className="h-9 px-4 rounded-full text-destructive hover:text-destructive hover:bg-destructive/10 transition-all duration-200 active:scale-95"
+                              className="h-9 px-4 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 transition-all duration-200 active:scale-95"
                             >
                               <Trash className="mr-1.5" size={16} />
                               Delete
@@ -710,18 +748,18 @@ function App() {
       </main>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
-        <AlertDialogContent className="rounded-2xl">
+        <AlertDialogContent className="rounded-3xl border-2">
           <AlertDialogHeader>
-            <AlertDialogTitle>Delete story?</AlertDialogTitle>
-            <AlertDialogDescription>
+            <AlertDialogTitle className="text-2xl">Delete story?</AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
               Deletion is not reversible, and the story will be completely deleted.
             </AlertDialogDescription>
           </AlertDialogHeader>
           <AlertDialogFooter>
-            <AlertDialogCancel className="rounded-full">Cancel</AlertDialogCancel>
+            <AlertDialogCancel className="rounded-xl">Cancel</AlertDialogCancel>
             <AlertDialogAction
               onClick={() => deleteId && handleDelete(deleteId)}
-              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-full"
+              className="bg-destructive hover:bg-destructive/90 text-destructive-foreground rounded-xl"
             >
               Delete
             </AlertDialogAction>

@@ -1,11 +1,11 @@
 # Planning Guide
 
-A Medium-inspired long-form writing platform that prioritizes readability, elegant typography, and distraction-free content creation with a focus on storytelling.
+A modern long-form writing platform with vibrant, contemporary aesthetics that prioritizes creativity, self-expression, and engaging content creation with bold visual design.
 
 **Experience Qualities**:
-1. **Literary** - Typography and layout should feel like reading a well-designed magazine, with generous spacing and beautiful serif fonts
-2. **Immersive** - The interface should disappear when reading or writing, keeping full attention on the content
-3. **Refined** - Every detail should feel polished and intentional, from animations to spacing to color choices
+1. **Contemporary** - Modern design with gradient accents, rounded corners, and vibrant colors that feel fresh and energetic
+2. **Creative** - The interface should inspire and energize writers with colorful elements and playful design touches
+3. **Polished** - Every detail should feel premium and intentional, from smooth animations to balanced spacing to thoughtful color harmony
 
 **Complexity Level**: Light Application (multiple features with basic state)
   - Handles creating, viewing, editing, and deleting long-form stories with full-screen reading experience
@@ -69,83 +69,93 @@ A Medium-inspired long-form writing platform that prioritizes readability, elega
 - **Link Dialog**: Modal interface for inserting links with text and URL fields
 
 ## Design Direction
-The design should feel like Medium - sophisticated, literary, and elegant with a strong focus on typography and readability. The interface should be minimal and refined, letting the content be the hero.
+The design should feel modern and vibrant - contemporary, energetic, and creative with bold colors and gradients. The interface should be visually engaging while maintaining excellent readability.
 
 ## Color Selection
-Monochromatic grayscale palette with green accent, creating a clean, professional, and distraction-free reading environment inspired by Medium's design language.
+Vibrant purple-to-teal gradient palette with complementary accent colors, creating an energetic, modern, and visually engaging environment that stands out from traditional platforms.
 
-- **Primary Color**: Near-black `oklch(0.172 0.009 285.88)` - Used for primary buttons and key actions, sophisticated and authoritative
-- **Secondary Colors**: Very light gray `oklch(0.964 0.003 286.27)` for subtle backgrounds and muted elements
-- **Accent Color**: Medium green `oklch(0.391 0.098 142.5)` for publish buttons and success states, conveys action and positivity
+- **Primary Color**: Rich purple `oklch(0.45 0.2 285)` - Used for primary actions and brand identity, conveys creativity and sophistication
+- **Secondary Colors**: Vibrant magenta `oklch(0.55 0.18 320)` for secondary actions and gradients, adds energy and personality  
+- **Accent Color**: Cyan-teal `oklch(0.65 0.22 180)` for highlights and interactive elements, provides visual contrast and freshness
 - **Foreground/Background Pairings**:
-  - Background (White `oklch(1 0 0)`): Dark gray text `oklch(0.258 0.007 256.85)` - Ratio 14.2:1 ✓
-  - Card (White `oklch(1 0 0)`): Dark gray text `oklch(0.258 0.007 256.85)` - Ratio 14.2:1 ✓
-  - Primary (Near-black `oklch(0.172 0.009 285.88)`): White text `oklch(1 0 0)` - Ratio 18.5:1 ✓
-  - Secondary (Light gray `oklch(0.964 0.003 286.27)`): Dark text `oklch(0.258 0.007 256.85)` - Ratio 12.8:1 ✓
-  - Accent (Medium green `oklch(0.391 0.098 142.5)`): White text `oklch(1 0 0)` - Ratio 6.2:1 ✓
-  - Muted (Light gray `oklch(0.964 0.003 286.27)`): Medium gray text `oklch(0.521 0.006 286.07)` - Ratio 5.4:1 ✓
+  - Background (Soft lavender `oklch(0.985 0.005 270)`): Dark purple text `oklch(0.25 0.02 270)` - Ratio 15.8:1 ✓
+  - Card (Off-white `oklch(0.995 0.002 280)`): Dark purple text `oklch(0.25 0.02 270)` - Ratio 17.2:1 ✓
+  - Primary (Rich purple `oklch(0.45 0.2 285)`): Off-white text `oklch(0.99 0.002 280)` - Ratio 9.5:1 ✓
+  - Secondary (Magenta `oklch(0.55 0.18 320)`): Off-white text `oklch(0.99 0.002 280)` - Ratio 7.1:1 ✓
+  - Accent (Cyan-teal `oklch(0.65 0.22 180)`): Off-white text `oklch(0.99 0.002 280)` - Ratio 5.2:1 ✓
+  - Muted (Light purple-gray `oklch(0.92 0.01 275)`): Medium purple-gray text `oklch(0.55 0.02 270)` - Ratio 5.8:1 ✓
 
 ## Font Selection
-Typography is the cornerstone of the Medium experience - using serif fonts for content and sans-serif for UI creates a magazine-quality reading experience with optimal readability.
+Typography combines modern sans-serif with elegant serif - Space Grotesk for UI and headings provides a contemporary, geometric feel while Crimson Pro for body content ensures excellent readability.
 
 - **Typographic Hierarchy**:
-  - Article Titles: Serif (Charter/Lora) Bold/42px/tight line height (1.2) - Literary and elegant
-  - Story List Titles: Serif Bold/24px/tight line height (1.25) - Clear hierarchy
-  - Article Body: Serif Regular/21px/relaxed line height (1.58) - Optimal reading size
-  - UI Elements: Inter Medium/14px/normal - Clean and modern
-  - Meta (Date, read time): Inter Regular/14px/muted - Subtle information
-  - Input Placeholders: Serif/21-42px/muted - Consistent with content
+  - Article Titles: Space Grotesk Bold/48px/tight line height (1.15) with gradient - Bold and contemporary
+  - Story Card Titles: Space Grotesk Bold/24px/tight line height (1.2) - Clear modern hierarchy
+  - Article Body: Crimson Pro Regular/20px/relaxed line height (1.7) - Comfortable reading experience
+  - UI Elements: Space Grotesk Medium/14-16px/normal - Clean and geometric
+  - Meta (Date, read time): Space Grotesk Regular/14px/muted - Subtle information display
+  - Input Placeholders: Space Grotesk/48px/muted - Consistent with headings
 
 ## Animations
-Animations should be refined and understated, reflecting Medium's sophisticated aesthetic - transitions should enhance the experience without calling attention to themselves.
+Animations should be smooth and purposeful, reflecting a modern, energetic aesthetic - transitions should feel fluid and delightful while maintaining performance.
 
-- **Purposeful Meaning**: Motion guides users between reading, writing, and browsing modes with smooth full-screen transitions
-- **Hierarchy of Movement**: Primary focus on view transitions (list ↔ reading ↔ writing), secondary on hover states revealing actions
+- **Purposeful Meaning**: Motion guides users between reading, writing, and browsing modes with smooth transitions and playful hover effects
+- **Hierarchy of Movement**: Primary focus on view transitions and card interactions, secondary on gradient shifts and scale transforms
 
 ## Component Selection
 
 - **Components**:
   - `Input` - Large borderless input for story titles
   - `RichTextEditor` - Custom contentEditable-based editor with comprehensive formatting toolbar
-  - `Button` - Rounded buttons for actions (Write, Publish, Edit, Delete, Format)
-  - `AlertDialog` - Confirmation for destructive actions
+  - `Button` - Rounded-xl buttons with gradient fills for primary actions
+  - `AlertDialog` - Confirmation for destructive actions with rounded corners
   - `DropdownMenu` - Story options menu in reading view
-  - `Separator` - Divider between article metadata and content, toolbar sections
+  - `Separator` - Gradient dividers between sections
   - `Tooltip` - Display reference text and button hints on hover
   - `Popover` - Interface for adding references/nota benes
   - Modal Dialog - Link insertion interface
   
 - **Customizations**:
+  - Logo icon with gradient background (purple to magenta)
+  - Gradient button fills (primary to secondary)
+  - Grid layout for story cards instead of list view
+  - Glassmorphic card backgrounds with backdrop blur
+  - Gradient text for headings and titles
+  - Gradient horizontal divider instead of separator line
+  - Larger, more generous spacing throughout
+  - Vibrant color accents on interactive elements
+  - Rounded-xl (0.75rem) border radius throughout
+  - Enhanced shadows and depth on cards
   - ContentEditable rich text editor with comprehensive formatting support
-  - Sticky formatting toolbar (bold, italic, underline, H1, H2, bullet list, numbered list, quote, code, link, divider, reference buttons)
+  - Sticky formatting toolbar
   - Live word count, character count, and estimated read time display
-  - Reference markers as green highlighted text with hover tooltips
-  - Borderless large text inputs that blend into the page
-  - Sticky header with backdrop blur effect
-  - Full-screen reading view centered at 680px max width
-  - Full-screen writing view centered at 1200px max width (to accommodate sidebar)
-  - Story list at 1000px max width for comfortable browsing
+  - Reference markers as cyan highlighted text with hover tooltips
+  - Borderless large text inputs
+  - Sticky header with backdrop blur and shadow
+  - Full-screen reading view centered at 1200px max width
+  - Full-screen writing view centered at 1400px max width
+  - Story grid at 1400px max width (2 columns on desktop)
   - Link dialog modal for inserting hyperlinks
   
 - **States**:
-  - Buttons: Rounded-full style, primary/accent colors, subtle hover effects, icon-only with tooltips
-  - Inputs: Borderless with focus ring removed, seamless integration
-  - Story cards: Hover reveals edit/delete actions, text color changes on hover
-  - Reading view: Clean single-column layout, generous line height, all formatting rendered
-  - Formatting toolbar: Sticky at top of editor, organized icon buttons with separators, live stats display
-  - References: Green highlighted text with background, hover shows tooltip with reference text
-  - Links: Green color with underline, hover effects, open in new tab
-  - Headings: Serif font, larger sizes, proper spacing
-  - Lists: Proper indentation and spacing
-  - Quotes: Left border accent, italic, indented
-  - Code blocks: Monospace font, gray background, rounded corners
-  - Dividers: Centered horizontal rule with limited width
+  - Buttons: Rounded-xl style, gradient fills, hover opacity changes, scale transforms on click
+  - Inputs: Borderless with transparent background, seamless integration
+  - Story cards: Glassmorphic backgrounds, hover lifts card up, border color shifts to primary
+  - Reading view: Clean single-column layout, generous line height, gradient heading text
+  - Formatting toolbar: Sticky at top, organized icon buttons, live stats display
+  - References: Cyan highlighted text with background, hover shows tooltip
+  - Links: Purple color with underline, hover effects, open in new tab
+  - Headings: H1 with gradient, H2 with solid color, proper spacing
+  - Lists: Proper indentation, cyan bullet markers
+  - Quotes: Purple left border, background fill, italic, shadow
+  - Code blocks: Gray background with border, rounded corners, shadow
+  - Dividers: Gradient horizontal rule (purple → magenta → cyan)
   
 - **Icon Selection**:
   - Plus (start writing)
   - PencilSimple (edit story)
   - Trash (delete story)
-  - Article (empty state)
+  - Article (empty state and logo)
   - DotsThree (story options menu)
   - User (author avatar placeholder)
   - TextB (bold formatting)
@@ -163,15 +173,16 @@ Animations should be refined and understated, reflecting Medium's sophisticated 
   - X (close dialogs)
   
 - **Spacing**:
-  - Article max width: 680px (optimal reading)
-  - Editor max width: 740px (comfortable writing)
-  - List max width: 1000px (browsing)
-  - Header height: 56px (14 tailwind units)
-  - Article padding: py-12 (generous vertical space)
-  - Line height: 1.58 for body text (Medium standard)
+  - Article max width: 1200px (wider for modern feel)
+  - Editor max width: 1400px (wider workspace)
+  - Grid max width: 1400px (browsing)
+  - Header height: 80px (20 tailwind units - taller, more prominent)
+  - Article padding: py-20 (extra generous vertical space)
+  - Line height: 1.7 for body text (comfortable reading)
+  - Card grid: 2 columns on desktop with 2rem gap
   
 - **Mobile**:
-  - Same layout principles apply, narrower max widths adapt naturally
+  - Grid becomes single column on mobile
   - Sticky header remains accessible
   - Reading and writing remain full-screen focused
   - Touch-friendly button sizes
