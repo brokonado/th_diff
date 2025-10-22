@@ -522,64 +522,64 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[800px] mx-auto px-8 py-20">
-          <article>
-            <div>
-              <h1 className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
-                {selectedPost.title}
-              </h1>
-              
-              <div className="flex items-center gap-4 mb-12">
-                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
-                  <User size={28} weight="fill" className="text-primary" />
+        <div className="max-w-[1400px] mx-auto px-8 py-20">
+          <div className="flex gap-8 items-start">
+            {showToc && tocItems.length > 0 && (
+              <aside className="sticky top-32 w-64 shrink-0">
+                <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-xl p-6 shadow-lg">
+                  <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Contents</h3>
+                  <nav>
+                    <ul className="space-y-2">
+                      {tocItems.map((item) => (
+                        <li
+                          key={item.id}
+                          style={{ paddingLeft: `${(item.level - 1) * 1}rem` }}
+                        >
+                          <a
+                            href={`#${item.id}`}
+                            onClick={(e) => {
+                              e.preventDefault()
+                              const element = document.getElementById(item.id)
+                              if (element) {
+                                element.scrollIntoView({ behavior: 'smooth', block: 'start' })
+                              }
+                            }}
+                            className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200 line-clamp-2 block"
+                          >
+                            {item.text}
+                          </a>
+                        </li>
+                      ))}
+                    </ul>
+                  </nav>
                 </div>
-                <div className="flex flex-col">
-                  <span className="text-base font-semibold">You</span>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                    <span>{formatDate(selectedPost.updatedAt)}</span>
-                    <span>·</span>
-                    <span>{selectedPost.readTime} min read</span>
+              </aside>
+            )}
+            
+            <article className="flex-1 max-w-[900px]">
+              <div>
+                <h1 className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
+                  {selectedPost.title}
+                </h1>
+                
+                <div className="flex items-center gap-4 mb-12">
+                  <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
+                    <User size={28} weight="fill" className="text-primary" />
                   </div>
-                </div>
-              </div>
-
-              <div style={{ transformOrigin: 'left' }}>
-                <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
-              </div>
-
-              <div className="relative">
-                {showToc && tocItems.length > 0 && (
-                  <div className="fixed top-32 right-8 w-64 max-h-[calc(100vh-10rem)] overflow-y-auto">
-                    <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-xl p-6 shadow-lg">
-                      <h3 className="text-sm font-semibold uppercase tracking-wider text-muted-foreground mb-4">Contents</h3>
-                      <nav>
-                        <ul className="space-y-2">
-                          {tocItems.map((item) => (
-                            <li
-                              key={item.id}
-                              style={{ paddingLeft: `${(item.level - 1) * 1}rem` }}
-                            >
-                              <a
-                                href={`#${item.id}`}
-                                onClick={(e) => {
-                                  e.preventDefault()
-                                  const element = document.getElementById(item.id)
-                                  if (element) {
-                                    element.scrollIntoView({ behavior: 'smooth', block: 'start' })
-                                  }
-                                }}
-                                className="text-sm text-muted-foreground hover:text-primary transition-colors duration-200 line-clamp-2 block"
-                              >
-                                {item.text}
-                              </a>
-                            </li>
-                          ))}
-                        </ul>
-                      </nav>
+                  <div className="flex flex-col">
+                    <span className="text-base font-semibold">You</span>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                      <span>{formatDate(selectedPost.updatedAt)}</span>
+                      <span>·</span>
+                      <span>{selectedPost.readTime} min read</span>
                     </div>
                   </div>
-                )}
-                
+                </div>
+
+                <div style={{ transformOrigin: 'left' }}>
+                  <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
+                </div>
+
                 <div>
                   <RenderContent 
                     html={selectedPost.content} 
@@ -589,8 +589,8 @@ function App() {
                   />
                 </div>
               </div>
-            </div>
-          </article>
+            </article>
+          </div>
         </div>
 
         <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
