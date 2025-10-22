@@ -823,7 +823,7 @@ function App() {
             </motion.div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <AnimatePresence mode="popLayout">
+              <AnimatePresence>
                 {(posts || []).map((post, index) => (
                   <motion.article
                     key={post.id}
@@ -835,7 +835,6 @@ function App() {
                       ease: [0.16, 1, 0.3, 1],
                       delay: index * 0.05
                     }}
-                    layout
                     className="group cursor-pointer"
                     onClick={() => setSelectedPost(post)}
                   >
