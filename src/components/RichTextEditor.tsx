@@ -25,7 +25,9 @@ import {
   TextHTwo,
   Link as LinkIcon,
   MinusCircle,
-  TextAa
+  TextAa,
+  Palette,
+  ListMagnifyingGlass
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -47,6 +49,10 @@ interface RichTextEditorProps {
   onReferencesChange: (references: Reference[]) => void
   selectedFont?: string
   onFontChange?: (font: string) => void
+  fontSize?: number
+  onFontSizeChange?: (size: number) => void
+  textColor?: string
+  onTextColorChange?: (color: string) => void
 }
 
 export function RichTextEditor({
@@ -58,6 +64,10 @@ export function RichTextEditor({
   onReferencesChange,
   selectedFont = 'crimson',
   onFontChange,
+  fontSize = 21,
+  onFontSizeChange,
+  textColor = 'default',
+  onTextColorChange,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
   const [referenceText, setReferenceText] = useState('')
@@ -71,6 +81,8 @@ export function RichTextEditor({
   const [linkText, setLinkText] = useState('')
   const [wordCount, setWordCount] = useState(0)
   const [charCount, setCharCount] = useState(0)
+  const [showTableOfContents, setShowTableOfContents] = useState(false)
+  const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
 
   const fonts = [
     { id: 'crimson', name: 'Crimson Pro', family: "'Crimson Pro', Georgia, serif" },
@@ -81,6 +93,21 @@ export function RichTextEditor({
     { id: 'roboto', name: 'Roboto', family: "'Roboto', system-ui, sans-serif" },
     { id: 'source', name: 'Source Serif 4', family: "'Source Serif 4', Georgia, serif" },
     { id: 'vollkorn', name: 'Vollkorn', family: "'Vollkorn', Georgia, serif" },
+  ]
+
+  const fontSizes = [
+    { value: 16, label: 'Small' },
+    { value: 18, label: 'Medium' },
+    { value: 21, label: 'Large' },
+    { value: 24, label: 'Extra Large' },
+  ]
+
+  const textColors = [
+    { id: 'default', name: 'Default', color: 'oklch(0.25 0.02 270)' },
+    { id: 'muted', name: 'Muted', color: 'oklch(0.55 0.02 270)' },
+    { id: 'primary', name: 'Primary', color: 'oklch(0.45 0.2 285)' },
+    { id: 'secondary', name: 'Secondary', color: 'oklch(0.55 0.18 320)' },
+    { id: 'accent', name: 'Accent', color: 'oklch(0.65 0.22 180)' },
   ]
 
   useEffect(() => {
@@ -127,12 +154,33 @@ export function RichTextEditor({
     return () => document.removeEventListener('selectionchange', handleSelectionChange)
   }, [])
 
+  const updateTableOfContents = (html: string) => {
+    const tempDiv = document.createElement('div')
+    tempDiv.innerHTML = html
+    const headings = tempDiv.querySelectorAll('h1, h2')
+    const items: { id: string; text: string; level: number }[] = []
+    
+    headings.forEach((heading, index) => {
+      const id = `heading-${index}`
+      heading.id = id
+      items.push({
+        id,
+        text: heading.textContent || '',
+        level: parseInt(heading.tagName.charAt(1)),
+      })
+    })
+    
+    setTocItems(items)
+    return tempDiv.innerHTML
+  }
+
   const handleInput = () => {
     if (editorRef.current) {
-      onChange(editorRef.current.innerHTML)
+      const updatedHtml = updateTableOfContents(editorRef.current.innerHTML)
+      onChange(updatedHtml)
       
       const tempDiv = document.createElement('div')
-      tempDiv.innerHTML = editorRef.current.innerHTML
+      tempDiv.innerHTML = updatedHtml
       const text = tempDiv.textContent || ''
       const words = text.trim().split(/\s+/).filter(w => w.length > 0)
       setWordCount(words.length)
@@ -142,6 +190,7 @@ export function RichTextEditor({
 
   useEffect(() => {
     if (editorRef.current) {
+      updateTableOfContents(value)
       const tempDiv = document.createElement('div')
       tempDiv.innerHTML = value
       const text = tempDiv.textContent || ''
@@ -150,6 +199,20 @@ export function RichTextEditor({
       setCharCount(text.length)
     }
   }, [value])
+
+  const scrollToHeading = (id: string) => {
+    const element = editorRef.current?.querySelector(`#${id}`)
+    if (element) {
+      element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      const range = document.createRange()
+      range.selectNodeContents(element)
+      const selection = window.getSelection()
+      if (selection) {
+        selection.removeAllRanges()
+        selection.addRange(range)
+      }
+    }
+  }
 
   const applyFormat = (command: string, value?: string) => {
     document.execCommand(command, false, value)
@@ -443,6 +506,66 @@ export function RichTextEditor({
                   ))}
                 </DropdownMenuContent>
               </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
+                  >
+                    <TextAa size={18} weight="fill" />
+                    <span className="text-xs font-medium">{fontSizes.find(s => s.value === fontSize)?.label || `${fontSize}px`}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[160px] rounded-xl">
+                  {fontSizes.map((size) => (
+                    <DropdownMenuItem
+                      key={size.value}
+                      onClick={() => onFontSizeChange?.(size.value)}
+                      className={cn(
+                        "cursor-pointer rounded-lg",
+                        fontSize === size.value && "bg-accent/10 text-accent font-semibold"
+                      )}
+                    >
+                      {size.label} ({size.value}px)
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
+
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    className="h-9 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 gap-2"
+                  >
+                    <Palette size={18} weight="bold" />
+                    <span className="text-xs font-medium">{textColors.find(c => c.id === textColor)?.name || 'Color'}</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="start" className="w-[160px] rounded-xl">
+                  {textColors.map((color) => (
+                    <DropdownMenuItem
+                      key={color.id}
+                      onClick={() => onTextColorChange?.(color.id)}
+                      className={cn(
+                        "cursor-pointer rounded-lg flex items-center gap-2",
+                        textColor === color.id && "bg-accent/10 font-semibold"
+                      )}
+                    >
+                      <div 
+                        className="w-4 h-4 rounded-full border border-border" 
+                        style={{ backgroundColor: color.color }}
+                      />
+                      {color.name}
+                    </DropdownMenuItem>
+                  ))}
+                </DropdownMenuContent>
+              </DropdownMenu>
               
               <Separator orientation="vertical" className="h-6 mx-1" />
 
@@ -662,6 +785,31 @@ export function RichTextEditor({
                   </TooltipContent>
                 </Tooltip>
               </TooltipProvider>
+
+              <Separator orientation="vertical" className="h-6 mx-1" />
+
+              <TooltipProvider>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="sm"
+                      className={cn(
+                        "h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200",
+                        showTableOfContents && tocItems.length > 0 && "bg-accent/10 text-accent"
+                      )}
+                      onClick={() => setShowTableOfContents(!showTableOfContents)}
+                      disabled={tocItems.length === 0}
+                    >
+                      <ListMagnifyingGlass size={18} weight="bold" />
+                    </Button>
+                  </TooltipTrigger>
+                  <TooltipContent side="bottom" className="rounded-lg">
+                    <p>Table of Contents</p>
+                  </TooltipContent>
+                </Tooltip>
+              </TooltipProvider>
             </div>
 
             <div className="flex items-center gap-4 text-xs text-muted-foreground">
@@ -674,25 +822,78 @@ export function RichTextEditor({
           </div>
         </div>
 
-        <div
-          ref={editorRef}
-          contentEditable
-          onInput={handleInput}
-          onKeyDown={handleKeyDown}
-          className={cn(
-            'min-h-[400px] text-[21px] leading-[1.58] outline-none font-serif',
-            'prose prose-lg max-w-none',
-            '[&>b]:font-semibold [&>strong]:font-semibold',
-            '[&>i]:italic [&>em]:italic',
-            className
-          )}
-          data-placeholder={placeholder}
-          style={{
-            whiteSpace: 'pre-wrap',
-            fontFamily: fonts.find(f => f.id === selectedFont)?.family,
-          }}
-          suppressContentEditableWarning
-        />
+        <div className="flex gap-6">
+          <div className="flex-1">
+            <div
+              ref={editorRef}
+              contentEditable
+              onInput={handleInput}
+              onKeyDown={handleKeyDown}
+              className={cn(
+                'min-h-[400px] leading-[1.58] outline-none font-serif',
+                'prose prose-lg max-w-none',
+                '[&>b]:font-semibold [&>strong]:font-semibold',
+                '[&>i]:italic [&>em]:italic',
+                className
+              )}
+              data-placeholder={placeholder}
+              style={{
+                whiteSpace: 'pre-wrap',
+                fontFamily: fonts.find(f => f.id === selectedFont)?.family,
+                fontSize: `${fontSize}px`,
+                color: textColors.find(c => c.id === textColor)?.color,
+              }}
+              suppressContentEditableWarning
+            />
+          </div>
+
+          <AnimatePresence>
+            {showTableOfContents && tocItems.length > 0 && (
+              <motion.div
+                initial={{ opacity: 0, x: 20, scale: 0.95 }}
+                animate={{ opacity: 1, x: 0, scale: 1 }}
+                exit={{ opacity: 0, x: 20, scale: 0.95 }}
+                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+                className="sticky top-32 h-fit w-[280px] flex-shrink-0"
+              >
+                <div className="bg-card border border-border rounded-2xl shadow-lg p-5">
+                  <div className="flex items-center justify-between mb-4">
+                    <h4 className="font-semibold text-sm">Table of Contents</h4>
+                    <Button
+                      type="button"
+                      variant="ghost"
+                      size="icon"
+                      onClick={() => setShowTableOfContents(false)}
+                      className="h-7 w-7 rounded-full hover:bg-muted/80"
+                    >
+                      <X size={16} />
+                    </Button>
+                  </div>
+                  <div className="space-y-1.5">
+                    {tocItems.map((item, index) => (
+                      <motion.button
+                        key={item.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: index * 0.05, duration: 0.2 }}
+                        onClick={() => scrollToHeading(item.id)}
+                        className={cn(
+                          "w-full text-left text-sm py-2 px-3 rounded-lg hover:bg-muted/60 transition-all duration-200 truncate",
+                          item.level === 2 && "pl-6 text-muted-foreground"
+                        )}
+                        style={{
+                          fontWeight: item.level === 1 ? 600 : 400,
+                        }}
+                      >
+                        {item.text}
+                      </motion.button>
+                    ))}
+                  </div>
+                </div>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
 
         <style>{`
           [contenteditable][data-placeholder]:empty:before {

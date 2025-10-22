@@ -43,6 +43,8 @@ interface Post {
   readTime: number
   references: Reference[]
   font?: string
+  fontSize?: number
+  textColor?: string
 }
 
 function App() {
@@ -51,6 +53,8 @@ function App() {
   const [currentContent, setCurrentContent] = useState('')
   const [currentReferences, setCurrentReferences] = useState<Reference[]>([])
   const [currentFont, setCurrentFont] = useState('crimson')
+  const [currentFontSize, setCurrentFontSize] = useState(21)
+  const [currentTextColor, setCurrentTextColor] = useState('default')
   const [editingId, setEditingId] = useState<string | null>(null)
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
@@ -88,7 +92,9 @@ function App() {
                 updatedAt: Date.now(), 
                 readTime,
                 references: currentReferences,
-                font: currentFont 
+                font: currentFont,
+                fontSize: currentFontSize,
+                textColor: currentTextColor
               }
             : post
         )
@@ -104,6 +110,8 @@ function App() {
         readTime,
         references: currentReferences,
         font: currentFont,
+        fontSize: currentFontSize,
+        textColor: currentTextColor,
       }
       setPosts((currentPosts) => [newPost, ...(currentPosts || [])])
       toast.success('Story published')
@@ -113,6 +121,8 @@ function App() {
     setCurrentContent('')
     setCurrentReferences([])
     setCurrentFont('crimson')
+    setCurrentFontSize(21)
+    setCurrentTextColor('default')
     setEditingId(null)
     setIsWriting(false)
   }
@@ -122,6 +132,8 @@ function App() {
     setCurrentContent(post.content)
     setCurrentReferences(post.references || [])
     setCurrentFont(post.font || 'crimson')
+    setCurrentFontSize(post.fontSize || 21)
+    setCurrentTextColor(post.textColor || 'default')
     setEditingId(post.id)
     setIsWriting(true)
     setSelectedPost(null)
@@ -139,6 +151,8 @@ function App() {
     setCurrentContent('')
     setCurrentReferences([])
     setCurrentFont('crimson')
+    setCurrentFontSize(21)
+    setCurrentTextColor('default')
     setEditingId(null)
     setIsWriting(false)
   }
@@ -171,7 +185,15 @@ function App() {
     { id: 'vollkorn', name: 'Vollkorn', family: "'Vollkorn', Georgia, serif" },
   ]
 
-  const RenderContent = ({ html, references, font }: { html: string; references: Reference[]; font?: string }) => {
+  const textColors = [
+    { id: 'default', name: 'Default', color: 'oklch(0.25 0.02 270)' },
+    { id: 'muted', name: 'Muted', color: 'oklch(0.55 0.02 270)' },
+    { id: 'primary', name: 'Primary', color: 'oklch(0.45 0.2 285)' },
+    { id: 'secondary', name: 'Secondary', color: 'oklch(0.55 0.18 320)' },
+    { id: 'accent', name: 'Accent', color: 'oklch(0.65 0.22 180)' },
+  ]
+
+  const RenderContent = ({ html, references, font, fontSize, textColor }: { html: string; references: Reference[]; font?: string; fontSize?: number; textColor?: string }) => {
     useEffect(() => {
       const handleClick = (e: MouseEvent) => {
         const target = e.target as HTMLElement
@@ -192,8 +214,12 @@ function App() {
     return (
       <>
         <div 
-          className="prose prose-lg max-w-none text-[20px] leading-[1.7] text-foreground/90"
-          style={{ fontFamily: fonts.find(f => f.id === font)?.family }}
+          className="prose prose-lg max-w-none leading-[1.7]"
+          style={{ 
+            fontFamily: fonts.find(f => f.id === font)?.family,
+            fontSize: `${fontSize || 20}px`,
+            color: textColors.find(c => c.id === textColor)?.color || 'oklch(0.25 0.02 270)',
+          }}
           dangerouslySetInnerHTML={{ __html: html }}
         />
         <style>{`
@@ -479,7 +505,13 @@ function App() {
               animate={{ opacity: 1 }}
               transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
             >
-              <RenderContent html={selectedPost.content} references={selectedPost.references || []} font={selectedPost.font} />
+              <RenderContent 
+                html={selectedPost.content} 
+                references={selectedPost.references || []} 
+                font={selectedPost.font}
+                fontSize={selectedPost.fontSize}
+                textColor={selectedPost.textColor}
+              />
             </motion.div>
           </motion.div>
         </article>
@@ -581,6 +613,10 @@ function App() {
                 onReferencesChange={setCurrentReferences}
                 selectedFont={currentFont}
                 onFontChange={setCurrentFont}
+                fontSize={currentFontSize}
+                onFontSizeChange={setCurrentFontSize}
+                textColor={currentTextColor}
+                onTextColorChange={setCurrentTextColor}
               />
             </motion.div>
           </motion.div>
