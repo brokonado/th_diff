@@ -11,6 +11,11 @@
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     background: linear-gradient(135deg, oklch(0.985 0.005 270) 0%, oklch(0.97 0.008 280) 100%);
+    overflow-y: scroll;
+  }
+  
+  * {
+    -webkit-overflow-scrolling: touch;
   }
 }
 

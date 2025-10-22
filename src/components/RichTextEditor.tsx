@@ -148,24 +148,37 @@ export function RichTextEditor({
   }, [value])
 
   useEffect(() => {
+    let debounceTimer: number | null = null
+    
     const handleSelectionChange = () => {
-      const selection = window.getSelection()
-      if (!selection || selection.rangeCount === 0) return
-      
-      const range = selection.getRangeAt(0)
-      const text = range.toString().trim()
-      
-      if (text && editorRef.current?.contains(range.commonAncestorContainer)) {
-        const clonedRange = range.cloneRange()
-        savedSelectionRef.current = { range: clonedRange, text }
-        setSelectedText(text)
-        setSelectionRange(clonedRange)
-        setShowReferenceSidebar(true)
+      if (debounceTimer) {
+        clearTimeout(debounceTimer)
       }
+      
+      debounceTimer = window.setTimeout(() => {
+        const selection = window.getSelection()
+        if (!selection || selection.rangeCount === 0) return
+        
+        const range = selection.getRangeAt(0)
+        const text = range.toString().trim()
+        
+        if (text && editorRef.current?.contains(range.commonAncestorContainer)) {
+          const clonedRange = range.cloneRange()
+          savedSelectionRef.current = { range: clonedRange, text }
+          setSelectedText(text)
+          setSelectionRange(clonedRange)
+          setShowReferenceSidebar(true)
+        }
+      }, 150)
     }
 
-    document.addEventListener('selectionchange', handleSelectionChange)
-    return () => document.removeEventListener('selectionchange', handleSelectionChange)
+    document.addEventListener('selectionchange', handleSelectionChange, { passive: true })
+    return () => {
+      document.removeEventListener('selectionchange', handleSelectionChange)
+      if (debounceTimer) {
+        clearTimeout(debounceTimer)
+      }
+    }
   }, [])
 
   const updateTableOfContents = (html: string) => {

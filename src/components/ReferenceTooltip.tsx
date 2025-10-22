@@ -87,8 +87,8 @@ export function ReferenceTooltipProvider() {
       }
     }
 
-    document.addEventListener('mouseover', handleMouseOver)
-    document.addEventListener('mouseout', handleMouseOut)
+    document.addEventListener('mouseover', handleMouseOver, { passive: true })
+    document.addEventListener('mouseout', handleMouseOut, { passive: true })
 
     return () => {
       document.removeEventListener('mouseover', handleMouseOver)
@@ -103,9 +103,11 @@ export function ReferenceTooltipProvider() {
     if (hoveredRef && tooltipRef.current) {
       const tooltipHeight = tooltipRef.current.offsetHeight
       const position = calculatePosition(hoveredRef.rect, tooltipHeight)
-      setTooltipPosition(position)
+      if (position.top !== tooltipPosition.top || position.left !== tooltipPosition.left) {
+        setTooltipPosition(position)
+      }
     }
-  }, [hoveredRef])
+  }, [hoveredRef?.id])
 
   return (
     <AnimatePresence>

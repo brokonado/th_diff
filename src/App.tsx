@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -70,7 +70,7 @@ function App() {
     return Math.max(1, Math.ceil(wordCount / wordsPerMinute))
   }
 
-  const handlePublish = () => {
+  const handlePublish = useCallback(() => {
     const trimmedTitle = currentTitle.trim()
     const tempDiv = document.createElement('div')
     tempDiv.innerHTML = currentContent
@@ -127,9 +127,9 @@ function App() {
     setCurrentTextColor('default')
     setEditingId(null)
     setIsWriting(false)
-  }
+  }, [currentTitle, currentContent, currentReferences, currentFont, currentFontSize, currentTextColor, editingId, setPosts])
 
-  const handleEdit = (post: Post) => {
+  const handleEdit = useCallback((post: Post) => {
     setCurrentTitle(post.title)
     setCurrentContent(post.content)
     setCurrentReferences(post.references || [])
@@ -139,16 +139,16 @@ function App() {
     setEditingId(post.id)
     setIsWriting(true)
     setSelectedPost(null)
-  }
+  }, [])
 
-  const handleDelete = (id: string) => {
+  const handleDelete = useCallback((id: string) => {
     setPosts((currentPosts) => (currentPosts || []).filter((post) => post.id !== id))
     setDeleteId(null)
     setSelectedPost(null)
     toast.success('Story deleted')
-  }
+  }, [setPosts])
 
-  const handleCancel = () => {
+  const handleCancel = useCallback(() => {
     setCurrentTitle('')
     setCurrentContent('')
     setCurrentReferences([])
@@ -157,7 +157,7 @@ function App() {
     setCurrentTextColor('default')
     setEditingId(null)
     setIsWriting(false)
-  }
+  }, [])
 
   const formatDate = (timestamp: number) => {
     const date = new Date(timestamp)
@@ -195,7 +195,7 @@ function App() {
     { id: 'accent', name: 'Accent', color: 'oklch(0.65 0.22 180)' },
   ]
 
-  const RenderContent = ({ html, references, font, fontSize, textColor }: { html: string; references: Reference[]; font?: string; fontSize?: number; textColor?: string }) => {
+  const RenderContent = memo(({ html, references, font, fontSize, textColor }: { html: string; references: Reference[]; font?: string; fontSize?: number; textColor?: string }) => {
     const contentRef = useRef<HTMLDivElement>(null)
 
     useEffect(() => {
@@ -233,7 +233,7 @@ function App() {
         }
       }
 
-      document.addEventListener('click', handleClick)
+      document.addEventListener('click', handleClick, { passive: false })
       return () => document.removeEventListener('click', handleClick)
     }, [])
 
@@ -462,26 +462,15 @@ function App() {
         `}</style>
       </>
     )
-  }
+  })
 
   if (selectedPost) {
     return (
-      <motion.div 
-        className="min-h-screen"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.2 }}
-      >
+      <div className="min-h-screen">
         <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
-        <motion.header 
-          className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
-          initial={{ y: -16, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        >
+        <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm">
           <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
             <button 
               onClick={() => setSelectedPost(null)}
@@ -515,27 +504,18 @@ function App() {
               </DropdownMenu>
             </div>
           </div>
-        </motion.header>
+        </header>
 
         <div className="max-w-[1600px] mx-auto px-8 py-20 flex gap-12">
           <AnimatePresence>
             {tocItems.length > 0 && (
-              <motion.aside
-                initial={{ opacity: 0, x: -20 }}
-                animate={{ opacity: 1, x: 0 }}
-                exit={{ opacity: 0, x: -20 }}
-                transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-                className="hidden lg:block sticky top-32 h-fit w-[280px] flex-shrink-0"
-              >
+              <aside className="hidden lg:block sticky top-32 h-fit w-[280px] flex-shrink-0">
                 <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-2xl shadow-lg p-6">
                   <h4 className="font-semibold text-sm mb-4 text-muted-foreground uppercase tracking-wide">Table of Contents</h4>
                   <div className="space-y-1">
                     {tocItems.map((item, index) => (
-                      <motion.button
+                      <button
                         key={item.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: 0.3 + index * 0.05, duration: 0.3 }}
                         onClick={() => {
                           const element = document.getElementById(item.id)
                           if (element) {
@@ -550,35 +530,21 @@ function App() {
                         )}
                       >
                         {item.text}
-                      </motion.button>
+                      </button>
                     ))}
                   </div>
                 </div>
-              </motion.aside>
+              </aside>
             )}
           </AnimatePresence>
 
           <article className="flex-1 max-w-[800px] mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 24 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <motion.h1 
-                className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
-                initial={{ opacity: 0, y: 16 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-              >
+            <div>
+              <h1 className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
                 {selectedPost.title}
-              </motion.h1>
+              </h1>
               
-              <motion.div 
-                className="flex items-center gap-4 mb-12"
-                initial={{ opacity: 0, y: 8 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-              >
+              <div className="flex items-center gap-4 mb-12">
                 <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
                   <User size={28} weight="fill" className="text-primary" />
                 </div>
@@ -590,22 +556,13 @@ function App() {
                     <span>{selectedPost.readTime} min read</span>
                   </div>
                 </div>
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0, scaleX: 0 }}
-                animate={{ opacity: 1, scaleX: 1 }}
-                transition={{ duration: 0.4, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-                style={{ transformOrigin: 'left' }}
-              >
+              <div style={{ transformOrigin: 'left' }}>
                 <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
-              </motion.div>
+              </div>
 
-              <motion.div
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-              >
+              <div>
                 <RenderContent 
                   html={selectedPost.content} 
                   references={selectedPost.references || []} 
@@ -613,8 +570,8 @@ function App() {
                   fontSize={selectedPost.fontSize}
                   textColor={selectedPost.textColor}
                 />
-              </motion.div>
-            </motion.div>
+              </div>
+            </div>
           </article>
         </div>
 
@@ -637,28 +594,17 @@ function App() {
             </AlertDialogFooter>
           </AlertDialogContent>
         </AlertDialog>
-      </motion.div>
+      </div>
     )
   }
 
   if (isWriting) {
     return (
-      <motion.div 
-        className="min-h-screen"
-        initial={{ opacity: 0 }}
-        animate={{ opacity: 1 }}
-        exit={{ opacity: 0 }}
-        transition={{ duration: 0.2 }}
-      >
+      <div className="min-h-screen">
         <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
-        <motion.header 
-          className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
-          initial={{ y: -16, opacity: 0 }}
-          animate={{ y: 0, opacity: 1 }}
-          transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-        >
+        <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm">
           <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
             <button 
               onClick={handleCancel}
@@ -680,33 +626,20 @@ function App() {
               </Button>
             </div>
           </div>
-        </motion.header>
+        </header>
 
         <div className="max-w-[1400px] mx-auto px-8 py-20">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="space-y-8"
-          >
-            <motion.div
-              initial={{ opacity: 0, x: -16 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            >
+          <div className="space-y-8">
+            <div>
               <Input
                 value={currentTitle}
                 onChange={(e) => setCurrentTitle(e.target.value)}
                 placeholder="Give your story a title..."
                 className="text-[48px] leading-[1.15] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-3 placeholder:text-muted-foreground/40 transition-all duration-200 bg-transparent"
               />
-            </motion.div>
+            </div>
             
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            >
+            <div>
               <RichTextEditor
                 value={currentContent}
                 onChange={setCurrentContent}
@@ -720,30 +653,19 @@ function App() {
                 textColor={currentTextColor}
                 onTextColorChange={setCurrentTextColor}
               />
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         </div>
-      </motion.div>
+      </div>
     )
   }
 
   return (
-    <motion.div 
-      className="min-h-screen"
-      initial={{ opacity: 0 }}
-      animate={{ opacity: 1 }}
-      exit={{ opacity: 0 }}
-      transition={{ duration: 0.2 }}
-    >
+    <div className="min-h-screen">
       <ReferenceTooltipProvider />
       <Toaster position="top-center" />
       
-      <motion.header 
-        className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm"
-        initial={{ y: -16, opacity: 0 }}
-        animate={{ y: 0, opacity: 1 }}
-        transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-      >
+      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm">
         <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
           <h1 className="text-2xl font-bold tracking-tight flex items-center gap-2">
             <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
@@ -760,47 +682,23 @@ function App() {
             Write
           </Button>
         </div>
-      </motion.header>
+      </header>
 
       <main className="max-w-[1600px] mx-auto px-8 py-20">
         {!posts || posts.length === 0 ? (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.96 }}
-            animate={{ opacity: 1, scale: 1 }}
-            transition={{ delay: 0.2, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            className="text-center py-32"
-          >
-            <motion.div 
-              className="flex justify-center mb-10"
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.3, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
+          <div className="text-center py-32">
+            <div className="flex justify-center mb-10">
               <div className="p-12 bg-gradient-to-br from-primary/10 to-secondary/10 rounded-3xl shadow-xl">
                 <Article size={96} weight="duotone" className="text-primary" />
               </div>
-            </motion.div>
-            <motion.h2 
-              className="text-5xl font-bold mb-6 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.4, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
+            </div>
+            <h2 className="text-5xl font-bold mb-6 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
               Start Your Writing Journey
-            </motion.h2>
-            <motion.p 
-              className="text-xl text-muted-foreground mb-12 max-w-xl mx-auto leading-relaxed"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.5, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
+            </h2>
+            <p className="text-xl text-muted-foreground mb-12 max-w-xl mx-auto leading-relaxed">
               Share your stories, ideas, and expertise with the world. Create compelling content that resonates.
-            </motion.p>
-            <motion.div
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.6, duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
+            </p>
+            <div>
               <Button
                 onClick={() => setIsWriting(true)}
                 className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-10 py-7 text-lg shadow-2xl hover:shadow-3xl transition-all duration-300 active:scale-95 font-semibold"
@@ -808,49 +706,39 @@ function App() {
                 <Plus className="mr-2" size={24} weight="bold" />
                 Create Your First Story
               </Button>
-            </motion.div>
-          </motion.div>
+            </div>
+          </div>
         ) : (
           <div className="max-w-[1400px] mx-auto">
-            <motion.div 
-              className="mb-16"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-            >
+            <div className="mb-16">
               <h2 className="text-5xl font-bold mb-4 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">Your Stories</h2>
               <p className="text-muted-foreground text-xl">Manage and explore your published content</p>
-            </motion.div>
+            </div>
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-              <AnimatePresence>
+              <AnimatePresence mode="popLayout">
                 {(posts || []).map((post, index) => (
                   <motion.article
                     key={post.id}
-                    initial={{ opacity: 0, y: 24 }}
+                    layout="preserve-aspect"
+                    initial={{ opacity: 0, y: 12 }}
                     animate={{ opacity: 1, y: 0 }}
                     exit={{ opacity: 0, scale: 0.96, y: -10 }}
                     transition={{ 
-                      duration: 0.4, 
-                      ease: [0.16, 1, 0.3, 1],
-                      delay: index * 0.05
+                      duration: 0.3, 
+                      ease: [0.16, 1, 0.3, 1]
                     }}
                     className="group cursor-pointer"
                     onClick={() => setSelectedPost(post)}
                   >
                     <div className="h-full p-8 bg-card/60 backdrop-blur-sm border border-border/60 rounded-2xl hover:shadow-2xl hover:border-primary/30 transition-all duration-300 hover:-translate-y-1">
                       <div className="flex flex-col h-full">
-                        <motion.div 
-                          className="flex items-center gap-3 mb-5"
-                          initial={{ opacity: 0, x: -8 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          transition={{ delay: 0.1 + index * 0.05, duration: 0.3 }}
-                        >
+                        <div className="flex items-center gap-3 mb-5">
                           <div className="w-8 h-8 rounded-xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
                             <User size={16} weight="fill" className="text-primary" />
                           </div>
                           <span className="text-sm font-semibold">You</span>
-                        </motion.div>
+                        </div>
                         
                         <h3 className="text-2xl font-bold mb-4 group-hover:text-primary transition-all duration-300 line-clamp-2 min-h-[3.5rem]">
                           {post.title}
@@ -924,7 +812,7 @@ function App() {
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </motion.div>
+    </div>
   )
 }
 
