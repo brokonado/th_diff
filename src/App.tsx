@@ -1,8 +1,7 @@
-import { useState, useEffect, useRef, useMemo, memo, useCallback } from 'react'
+import { useState, memo, useCallback } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { Separator } from '@/components/ui/separator'
 import {
   AlertDialog,
   AlertDialogAction,
@@ -25,7 +24,6 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { ReferenceTooltipProvider } from '@/components/ReferenceTooltip'
-import { cn } from '@/lib/utils'
 
 interface Reference {
   id: string
@@ -60,7 +58,6 @@ function App() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
-  const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
 
   const calculateReadTime = (text: string): number => {
     const wordsPerMinute = 200
@@ -195,52 +192,11 @@ function App() {
     { id: 'accent', name: 'Accent', color: 'oklch(0.65 0.22 180)' },
   ]
 
-  const RenderContent = memo(({ html, references, font, fontSize, textColor }: { html: string; references: Reference[]; font?: string; fontSize?: number; textColor?: string }) => {
-    const contentRef = useRef<HTMLDivElement>(null)
-
-    useEffect(() => {
-      if (!contentRef.current) return
-
-      const tempDiv = document.createElement('div')
-      tempDiv.innerHTML = html
-      const headings = tempDiv.querySelectorAll('h1, h2, h3')
-      const items: { id: string; text: string; level: number }[] = []
-      
-      headings.forEach((heading, index) => {
-        const id = `heading-${index}`
-        heading.id = id
-        items.push({
-          id,
-          text: heading.textContent || '',
-          level: parseInt(heading.tagName.charAt(1)),
-        })
-      })
-      
-      contentRef.current.innerHTML = tempDiv.innerHTML
-      setTocItems(items)
-    }, [html])
-
-    useEffect(() => {
-      const handleClick = (e: MouseEvent) => {
-        const target = e.target as HTMLElement
-        if (target.classList.contains('reference-text')) {
-          const url = target.getAttribute('data-ref-url')
-          if (url) {
-            e.preventDefault()
-            e.stopPropagation()
-            window.open(url, '_blank', 'noopener,noreferrer')
-          }
-        }
-      }
-
-      document.addEventListener('click', handleClick, { passive: false })
-      return () => document.removeEventListener('click', handleClick)
-    }, [])
-
+  const RenderContent = memo(({ html, font, fontSize, textColor }: { html: string; font?: string; fontSize?: number; textColor?: string }) => {
     return (
       <>
         <div 
-          ref={contentRef}
+          dangerouslySetInnerHTML={{ __html: html }}
           className="prose prose-lg max-w-none leading-[1.7]"
           style={{ 
             fontFamily: fonts.find(f => f.id === font)?.family,
@@ -506,39 +462,8 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[1600px] mx-auto px-8 py-20 flex gap-12">
-          <AnimatePresence>
-            {tocItems.length > 0 && (
-              <aside className="hidden lg:block sticky top-32 h-fit w-[280px] flex-shrink-0">
-                <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-2xl shadow-lg p-6">
-                  <h4 className="font-semibold text-sm mb-4 text-muted-foreground uppercase tracking-wide">Table of Contents</h4>
-                  <div className="space-y-1">
-                    {tocItems.map((item, index) => (
-                      <button
-                        key={item.id}
-                        onClick={() => {
-                          const element = document.getElementById(item.id)
-                          if (element) {
-                            element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-                          }
-                        }}
-                        className={cn(
-                          "w-full text-left text-sm py-2.5 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 truncate",
-                          item.level === 1 && "font-semibold text-foreground",
-                          item.level === 2 && "pl-5 text-muted-foreground font-medium",
-                          item.level === 3 && "pl-8 text-muted-foreground text-xs"
-                        )}
-                      >
-                        {item.text}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </aside>
-            )}
-          </AnimatePresence>
-
-          <article className="flex-1 max-w-[800px] mx-auto">
+        <div className="max-w-[800px] mx-auto px-8 py-20">
+          <article>
             <div>
               <h1 className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
                 {selectedPost.title}
@@ -565,7 +490,6 @@ function App() {
               <div>
                 <RenderContent 
                   html={selectedPost.content} 
-                  references={selectedPost.references || []} 
                   font={selectedPost.font}
                   fontSize={selectedPost.fontSize}
                   textColor={selectedPost.textColor}
