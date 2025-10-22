@@ -646,7 +646,7 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[1400px] mx-auto px-8 py-20">
+        <div className="max-w-[1200px] mx-auto px-8 py-20">
           <div className="space-y-8">
             <div>
               <Input

@@ -168,6 +168,16 @@ export function RichTextEditor({
           setSelectedText(text)
           setSelectionRange(clonedRange)
           setShowReferenceSidebar(true)
+          
+          requestAnimationFrame(() => {
+            if (savedSelectionRef.current) {
+              const sel = window.getSelection()
+              if (sel) {
+                sel.removeAllRanges()
+                sel.addRange(savedSelectionRef.current.range.cloneRange())
+              }
+            }
+          })
         }
       }, 150)
     }
@@ -1495,6 +1505,7 @@ export function RichTextEditor({
             exit={{ opacity: 0, x: 40, scale: 0.95 }}
             transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
             className="sticky top-16 h-fit w-[360px] flex-shrink-0 reference-sidebar"
+            onMouseDown={(e) => e.preventDefault()}
           >
             <motion.div 
               className="bg-card border border-border rounded-2xl shadow-lg overflow-hidden"
