@@ -556,7 +556,7 @@ function App() {
               </aside>
             )}
             
-            <article className="flex-1 max-w-[900px]">
+            <article className="flex-1 max-w-[680px]">
               <div>
                 <h1 className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent">
                   {selectedPost.title}
@@ -646,7 +646,7 @@ function App() {
           </div>
         </header>
 
-        <div className="max-w-[680px] mx-auto px-6 py-20">
+        <div className="max-w-[640px] mx-auto px-6 py-20">
           <div className="space-y-8">
             <div>
               <Input

@@ -1203,7 +1203,7 @@ export function RichTextEditor({
         </div>
 
         <div className="flex gap-6">
-          <div className="flex-1">
+          <div className="flex-1 font-thin \n">
             <div
               ref={editorRef}
               contentEditable
@@ -1496,7 +1496,6 @@ export function RichTextEditor({
           }
         `}</style>
       </div>
-
       <AnimatePresence>
         {showReferenceSidebar && (
           <motion.div
@@ -1719,7 +1718,6 @@ export function RichTextEditor({
           </motion.div>
         )}
       </AnimatePresence>
-
       <AnimatePresence>
         {showLinkDialog && (
           <motion.div
@@ -1808,5 +1806,5 @@ export function RichTextEditor({
         )}
       </AnimatePresence>
     </div>
-  )
+  );
 }
