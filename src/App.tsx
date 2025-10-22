@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { useKV } from '@github/spark/hooks'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -25,6 +25,7 @@ import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/RichTextEditor'
 import { ReferenceTooltipProvider } from '@/components/ReferenceTooltip'
+import { cn } from '@/lib/utils'
 
 interface Reference {
   id: string
@@ -59,6 +60,7 @@ function App() {
   const [deleteId, setDeleteId] = useState<string | null>(null)
   const [isWriting, setIsWriting] = useState(false)
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
+  const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
 
   const calculateReadTime = (text: string): number => {
     const wordsPerMinute = 200
@@ -194,6 +196,30 @@ function App() {
   ]
 
   const RenderContent = ({ html, references, font, fontSize, textColor }: { html: string; references: Reference[]; font?: string; fontSize?: number; textColor?: string }) => {
+    const contentRef = useRef<HTMLDivElement>(null)
+
+    useEffect(() => {
+      if (!contentRef.current) return
+
+      const tempDiv = document.createElement('div')
+      tempDiv.innerHTML = html
+      const headings = tempDiv.querySelectorAll('h1, h2, h3')
+      const items: { id: string; text: string; level: number }[] = []
+      
+      headings.forEach((heading, index) => {
+        const id = `heading-${index}`
+        heading.id = id
+        items.push({
+          id,
+          text: heading.textContent || '',
+          level: parseInt(heading.tagName.charAt(1)),
+        })
+      })
+      
+      contentRef.current.innerHTML = tempDiv.innerHTML
+      setTocItems(items)
+    }, [html])
+
     useEffect(() => {
       const handleClick = (e: MouseEvent) => {
         const target = e.target as HTMLElement
@@ -214,13 +240,13 @@ function App() {
     return (
       <>
         <div 
+          ref={contentRef}
           className="prose prose-lg max-w-none leading-[1.7]"
           style={{ 
             fontFamily: fonts.find(f => f.id === font)?.family,
             fontSize: `${fontSize || 20}px`,
             color: textColors.find(c => c.id === textColor)?.color || 'oklch(0.25 0.02 270)',
           }}
-          dangerouslySetInnerHTML={{ __html: html }}
         />
         <style>{`
           .prose {
@@ -491,64 +517,106 @@ function App() {
           </div>
         </motion.header>
 
-        <article className="max-w-[1200px] mx-auto px-8 py-20">
-          <motion.div
-            initial={{ opacity: 0, y: 24 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-          >
-            <motion.h1 
-              className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
-              initial={{ opacity: 0, y: 16 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
-            >
-              {selectedPost.title}
-            </motion.h1>
-            
-            <motion.div 
-              className="flex items-center gap-4 mb-12"
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
-                <User size={28} weight="fill" className="text-primary" />
-              </div>
-              <div className="flex flex-col">
-                <span className="text-base font-semibold">You</span>
-                <div className="flex items-center gap-2 text-sm text-muted-foreground">
-                  <span>{formatDate(selectedPost.updatedAt)}</span>
-                  <span>·</span>
-                  <span>{selectedPost.readTime} min read</span>
+        <div className="max-w-[1600px] mx-auto px-8 py-20 flex gap-12">
+          <AnimatePresence>
+            {tocItems.length > 0 && (
+              <motion.aside
+                initial={{ opacity: 0, x: -20 }}
+                animate={{ opacity: 1, x: 0 }}
+                exit={{ opacity: 0, x: -20 }}
+                transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+                className="hidden lg:block sticky top-32 h-fit w-[280px] flex-shrink-0"
+              >
+                <div className="bg-card/60 backdrop-blur-sm border border-border/60 rounded-2xl shadow-lg p-6">
+                  <h4 className="font-semibold text-sm mb-4 text-muted-foreground uppercase tracking-wide">Table of Contents</h4>
+                  <div className="space-y-1">
+                    {tocItems.map((item, index) => (
+                      <motion.button
+                        key={item.id}
+                        initial={{ opacity: 0, x: -10 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        transition={{ delay: 0.3 + index * 0.05, duration: 0.3 }}
+                        onClick={() => {
+                          const element = document.getElementById(item.id)
+                          if (element) {
+                            element.scrollIntoView({ behavior: 'smooth', block: 'center' })
+                          }
+                        }}
+                        className={cn(
+                          "w-full text-left text-sm py-2.5 px-3 rounded-lg hover:bg-muted/80 transition-all duration-200 truncate",
+                          item.level === 1 && "font-semibold text-foreground",
+                          item.level === 2 && "pl-5 text-muted-foreground font-medium",
+                          item.level === 3 && "pl-8 text-muted-foreground text-xs"
+                        )}
+                      >
+                        {item.text}
+                      </motion.button>
+                    ))}
+                  </div>
                 </div>
-              </div>
-            </motion.div>
+              </motion.aside>
+            )}
+          </AnimatePresence>
 
+          <article className="flex-1 max-w-[800px] mx-auto">
             <motion.div
-              initial={{ opacity: 0, scaleX: 0 }}
-              animate={{ opacity: 1, scaleX: 1 }}
-              transition={{ duration: 0.4, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
-              style={{ transformOrigin: 'left' }}
+              initial={{ opacity: 0, y: 24 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
             >
-              <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
-            </motion.div>
+              <motion.h1 
+                className="text-[48px] leading-[1.15] font-bold tracking-tight mb-8 bg-gradient-to-br from-foreground to-foreground/60 bg-clip-text text-transparent"
+                initial={{ opacity: 0, y: 16 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5, delay: 0.1, ease: [0.16, 1, 0.3, 1] }}
+              >
+                {selectedPost.title}
+              </motion.h1>
+              
+              <motion.div 
+                className="flex items-center gap-4 mb-12"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.4, delay: 0.2, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <div className="w-14 h-14 rounded-2xl bg-gradient-to-br from-primary/20 to-secondary/20 flex items-center justify-center ring-2 ring-border/60">
+                  <User size={28} weight="fill" className="text-primary" />
+                </div>
+                <div className="flex flex-col">
+                  <span className="text-base font-semibold">You</span>
+                  <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                    <span>{formatDate(selectedPost.updatedAt)}</span>
+                    <span>·</span>
+                    <span>{selectedPost.readTime} min read</span>
+                  </div>
+                </div>
+              </motion.div>
 
-            <motion.div
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <RenderContent 
-                html={selectedPost.content} 
-                references={selectedPost.references || []} 
-                font={selectedPost.font}
-                fontSize={selectedPost.fontSize}
-                textColor={selectedPost.textColor}
-              />
+              <motion.div
+                initial={{ opacity: 0, scaleX: 0 }}
+                animate={{ opacity: 1, scaleX: 1 }}
+                transition={{ duration: 0.4, delay: 0.25, ease: [0.16, 1, 0.3, 1] }}
+                style={{ transformOrigin: 'left' }}
+              >
+                <div className="h-1 w-32 bg-gradient-to-r from-primary via-secondary to-accent rounded-full mb-12" />
+              </motion.div>
+
+              <motion.div
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6, delay: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              >
+                <RenderContent 
+                  html={selectedPost.content} 
+                  references={selectedPost.references || []} 
+                  font={selectedPost.font}
+                  fontSize={selectedPost.fontSize}
+                  textColor={selectedPost.textColor}
+                />
+              </motion.div>
             </motion.div>
-          </motion.div>
-        </article>
+          </article>
+        </div>
 
         <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
           <AlertDialogContent className="rounded-3xl border-2">

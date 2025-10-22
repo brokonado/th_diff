@@ -366,20 +366,12 @@ export function RichTextEditor({
 
   const applyUndo = () => {
     document.execCommand('undo', false)
-    if (editorRef.current) {
-      onChange(editorRef.current.innerHTML)
-    }
-    setCanUndo(document.queryCommandEnabled('undo'))
-    setCanRedo(document.queryCommandEnabled('redo'))
+    handleInput()
   }
 
   const applyRedo = () => {
     document.execCommand('redo', false)
-    if (editorRef.current) {
-      onChange(editorRef.current.innerHTML)
-    }
-    setCanUndo(document.queryCommandEnabled('undo'))
-    setCanRedo(document.queryCommandEnabled('redo'))
+    handleInput()
   }
 
   const selectAll = () => {
