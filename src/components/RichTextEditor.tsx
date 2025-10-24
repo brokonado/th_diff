@@ -1,9 +1,10 @@
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from '@/components/ui/tooltip'
 import { Separator } from '@/components/ui/separator'
+import { Textarea } from '@/components/ui/textarea'
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -38,8 +39,6 @@ import {
   TextIndent,
   TextOutdent,
   Highlighter,
-  TextSubscript,
-  TextSuperscript
 } from '@phosphor-icons/react'
 import { cn } from '@/lib/utils'
 import { motion, AnimatePresence } from 'framer-motion'
@@ -82,21 +81,32 @@ export function RichTextEditor({
   onTextColorChange,
 }: RichTextEditorProps) {
   const editorRef = useRef<HTMLDivElement>(null)
-  const [referenceText, setReferenceText] = useState('')
+  
+  // Reference system state - sidebar is always visible
+  const [referenceNote, setReferenceNote] = useState('')
   const [referenceUrl, setReferenceUrl] = useState('')
-  const [showReferenceSidebar, setShowReferenceSidebar] = useState(false)
-  const [selectionRange, setSelectionRange] = useState<Range | null>(null)
   const [selectedText, setSelectedText] = useState('')
-  const savedSelectionRef = useRef<{ range: Range; text: string } | null>(null)
+  const [savedSelection, setSavedSelection] = useState<{
+    range: Range
+    text: string
+  } | null>(null)
+  const [hasActiveSelection, setHasActiveSelection] = useState(false)
+
+  // Link dialog state
   const [showLinkDialog, setShowLinkDialog] = useState(false)
   const [linkUrl, setLinkUrl] = useState('')
   const [linkText, setLinkText] = useState('')
+  const linkSelectionRef = useRef<Range | null>(null)
+  
+  // Editor stats
   const [wordCount, setWordCount] = useState(0)
   const [charCount, setCharCount] = useState(0)
-  const [showTableOfContents, setShowTableOfContents] = useState(false)
-  const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
   const [canUndo, setCanUndo] = useState(false)
   const [canRedo, setCanRedo] = useState(false)
+  
+  // Table of contents
+  const [showTableOfContents, setShowTableOfContents] = useState(false)
+  const [tocItems, setTocItems] = useState<{ id: string; text: string; level: number }[]>([])
 
   const fonts = [
     { id: 'crimson', name: 'Crimson Pro', family: "'Crimson Pro', Georgia, serif" },
@@ -110,10 +120,10 @@ export function RichTextEditor({
   ]
 
   const fontSizes = [
-    { value: 16, label: 'Small', htmlSize: '2' },
-    { value: 18, label: 'Medium', htmlSize: '3' },
-    { value: 21, label: 'Large', htmlSize: '4' },
-    { value: 24, label: 'Extra Large', htmlSize: '5' },
+    { value: 16, label: 'Small' },
+    { value: 18, label: 'Medium' },
+    { value: 21, label: 'Large' },
+    { value: 24, label: 'Extra Large' },
   ]
 
   const textColors = [
@@ -124,73 +134,176 @@ export function RichTextEditor({
     { id: 'accent', name: 'Accent', color: 'oklch(0.65 0.22 180)' },
   ]
 
+  // Handle text selection for references
+  const handleSelectionChange = useCallback(() => {
+    const selection = window.getSelection()
+    if (!selection || selection.rangeCount === 0) return
+
+    const range = selection.getRangeAt(0)
+    const text = range.toString().trim()
+
+    // Only process if we have selected text within the editor
+    if (text && editorRef.current?.contains(range.commonAncestorContainer)) {
+      // Save the selection
+      setSavedSelection({
+        range: range.cloneRange(),
+        text: text
+      })
+      setSelectedText(text)
+      setHasActiveSelection(true)
+      setReferenceNote('')
+      setReferenceUrl('')
+    }
+  }, [hasActiveSelection])
+
+  // Listen for text selection
   useEffect(() => {
-    if (editorRef.current && editorRef.current.innerHTML !== value) {
+    document.addEventListener('selectionchange', handleSelectionChange)
+    return () => document.removeEventListener('selectionchange', handleSelectionChange)
+  }, [handleSelectionChange])
+
+  // Restore selection when needed
+  const restoreSelection = useCallback(() => {
+    if (savedSelection) {
       const selection = window.getSelection()
-      const currentPosition = selection?.anchorOffset || 0
-      
-      editorRef.current.innerHTML = value || ''
-      
-      if (selection && editorRef.current.firstChild) {
-        try {
-          const range = document.createRange()
-          const textNode = editorRef.current.firstChild
-          const safePosition = Math.min(currentPosition, textNode.textContent?.length || 0)
-          range.setStart(textNode, safePosition)
-          range.collapse(true)
-          selection.removeAllRanges()
-          selection.addRange(range)
-        } catch (e) {
-          console.error('Error restoring cursor position:', e)
-        }
+      if (selection) {
+        selection.removeAllRanges()
+        selection.addRange(savedSelection.range.cloneRange())
       }
     }
-  }, [value])
+  }, [savedSelection])
 
-  useEffect(() => {
-    let debounceTimer: number | null = null
+  // Add reference to selected text
+  const handleAddReference = useCallback(() => {
+    if (!referenceNote.trim() || !savedSelection) return
+
+    try {
+      // Restore selection first
+      restoreSelection()
+
+      const selection = window.getSelection()
+      if (!selection || selection.rangeCount === 0) return
+
+      const range = selection.getRangeAt(0)
+      const refId = `ref-${Date.now()}`
+      
+      // Create reference span
+      const span = document.createElement('span')
+      span.className = 'reference-text'
+      span.setAttribute('data-ref-id', refId)
+      span.setAttribute('data-ref-note', referenceNote)
+      if (referenceUrl.trim()) {
+        span.setAttribute('data-ref-url', referenceUrl)
+      }
+      span.textContent = savedSelection.text
+
+      // Insert the reference span
+      range.deleteContents()
+      range.insertNode(span)
+
+      // Create reference object
+      const newRef: Reference = {
+        id: refId,
+        number: references.length + 1,
+        text: referenceNote,
+        url: referenceUrl.trim() || undefined,
+        position: 0,
+      }
+
+      // Update references
+      onReferencesChange([...references, newRef])
+
+      // Update editor content
+      if (editorRef.current) {
+        onChange(editorRef.current.innerHTML)
+      }
+
+      // Reset state but keep sidebar visible
+      setReferenceNote('')
+      setReferenceUrl('')
+      setSelectedText('')
+      setSavedSelection(null)
+      setHasActiveSelection(false)
+
+      // Clear selection
+      selection.removeAllRanges()
+
+      // Focus back to editor
+      editorRef.current?.focus()
+
+      // Add visual feedback
+      span.classList.add('reference-pulse')
+      setTimeout(() => span.classList.remove('reference-pulse'), 600)
+
+    } catch (error) {
+      console.error('Error adding reference:', error)
+    }
+  }, [referenceNote, referenceUrl, savedSelection, references, onReferencesChange, onChange, restoreSelection])
+
+  // Remove reference
+  const handleRemoveReference = useCallback((refId: string) => {
+    if (!editorRef.current) return
+
+    // Find all elements with this reference ID
+    const refElements = editorRef.current.querySelectorAll(`[data-ref-id="${refId}"]`)
     
-    const handleSelectionChange = () => {
-      if (debounceTimer) {
-        clearTimeout(debounceTimer)
-      }
-      
-      debounceTimer = window.setTimeout(() => {
-        const selection = window.getSelection()
-        if (!selection || selection.rangeCount === 0) return
-        
-        const range = selection.getRangeAt(0)
-        const text = range.toString().trim()
-        
-        if (text && editorRef.current?.contains(range.commonAncestorContainer)) {
-          const clonedRange = range.cloneRange()
-          savedSelectionRef.current = { range: clonedRange, text }
-          setSelectedText(text)
-          setSelectionRange(clonedRange)
-          setShowReferenceSidebar(true)
-          
-          requestAnimationFrame(() => {
-            if (savedSelectionRef.current) {
-              const sel = window.getSelection()
-              if (sel) {
-                sel.removeAllRanges()
-                sel.addRange(savedSelectionRef.current.range.cloneRange())
-              }
-            }
-          })
-        }
-      }, 150)
+    refElements.forEach((element) => {
+      // Create a text node with the same content
+      const textNode = document.createTextNode(element.textContent || '')
+      // Replace the reference span with plain text
+      element.parentNode?.replaceChild(textNode, element)
+    })
+
+    // Update references array
+    const updatedReferences = references.filter(ref => ref.id !== refId)
+    onReferencesChange(updatedReferences)
+
+    // Update editor content to reflect the change
+    if (editorRef.current) {
+      onChange(editorRef.current.innerHTML)
     }
 
-    document.addEventListener('selectionchange', handleSelectionChange, { passive: true })
-    return () => {
-      document.removeEventListener('selectionchange', handleSelectionChange)
-      if (debounceTimer) {
-        clearTimeout(debounceTimer)
-      }
+    // Merge adjacent text nodes to clean up the DOM
+    if (editorRef.current) {
+      editorRef.current.normalize()
+    }
+  }, [references, onReferencesChange, onChange])
+
+  // Close reference sidebar
+  const handleCloseReferenceSidebar = useCallback(() => {
+    setReferenceNote('')
+    setReferenceUrl('')
+    setSelectedText('')
+    setSavedSelection(null)
+    setHasActiveSelection(false)
+
+    const selection = window.getSelection()
+    if (selection) {
+      selection.removeAllRanges()
     }
   }, [])
 
+  // Handle clicking on reference spans (with URL)
+  useEffect(() => {
+    const handleClick = (e: MouseEvent) => {
+      const target = e.target as HTMLElement
+      if (target.classList.contains('reference-text')) {
+        const url = target.getAttribute('data-ref-url')
+        if (url) {
+          e.preventDefault()
+          window.open(url, '_blank', 'noopener,noreferrer')
+        }
+      }
+    }
+
+    const editor = editorRef.current
+    if (editor) {
+      editor.addEventListener('click', handleClick)
+      return () => editor.removeEventListener('click', handleClick)
+    }
+  }, [])
+
+  // Update table of contents
   const updateTableOfContents = (html: string) => {
     const tempDiv = document.createElement('div')
     tempDiv.innerHTML = html
@@ -211,6 +324,7 @@ export function RichTextEditor({
     return tempDiv.innerHTML
   }
 
+  // Handle editor input
   const handleInput = () => {
     if (editorRef.current) {
       const updatedHtml = updateTableOfContents(editorRef.current.innerHTML)
@@ -228,6 +342,14 @@ export function RichTextEditor({
     }
   }
 
+  // Initialize editor content
+  useEffect(() => {
+    if (editorRef.current && editorRef.current.innerHTML !== value) {
+      editorRef.current.innerHTML = value || ''
+    }
+  }, [value])
+
+  // Calculate stats on load
   useEffect(() => {
     if (editorRef.current) {
       updateTableOfContents(value)
@@ -240,20 +362,15 @@ export function RichTextEditor({
     }
   }, [value])
 
+  // Scroll to heading
   const scrollToHeading = (id: string) => {
     const element = editorRef.current?.querySelector(`#${id}`)
     if (element) {
       element.scrollIntoView({ behavior: 'smooth', block: 'center' })
-      const range = document.createRange()
-      range.selectNodeContents(element)
-      const selection = window.getSelection()
-      if (selection) {
-        selection.removeAllRanges()
-        selection.addRange(range)
-      }
     }
   }
 
+  // Format commands
   const applyFormat = (command: string, value?: string) => {
     document.execCommand(command, false, value)
     editorRef.current?.focus()
@@ -289,13 +406,6 @@ export function RichTextEditor({
     
     range.deleteContents()
     range.insertNode(blockquote)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(blockquote)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
@@ -311,13 +421,6 @@ export function RichTextEditor({
     
     range.deleteContents()
     range.insertNode(pre)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(code)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
@@ -332,33 +435,6 @@ export function RichTextEditor({
     range.deleteContents()
     range.insertNode(br)
     range.insertNode(hr)
-    
-    const newRange = document.createRange()
-    newRange.setStartAfter(br)
-    newRange.collapse(true)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
-    handleInput()
-  }
-
-  const insertHeading3 = () => {
-    const selection = window.getSelection()
-    if (!selection || selection.rangeCount === 0) return
-    
-    const range = selection.getRangeAt(0)
-    const heading = document.createElement('h3')
-    heading.textContent = selection.toString() || 'Heading 3'
-    
-    range.deleteContents()
-    range.insertNode(heading)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(heading)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
@@ -382,11 +458,6 @@ export function RichTextEditor({
     handleInput()
   }
 
-  const removeFormat = () => {
-    document.execCommand('removeFormat', false)
-    handleInput()
-  }
-
   const applyUndo = () => {
     document.execCommand('undo', false)
     handleInput()
@@ -395,10 +466,6 @@ export function RichTextEditor({
   const applyRedo = () => {
     document.execCommand('redo', false)
     handleInput()
-  }
-
-  const selectAll = () => {
-    document.execCommand('selectAll', false)
   }
 
   const applyFontSizeToSelection = (size: number) => {
@@ -416,13 +483,6 @@ export function RichTextEditor({
     
     range.deleteContents()
     range.insertNode(span)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(span)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
@@ -444,13 +504,6 @@ export function RichTextEditor({
     
     range.deleteContents()
     range.insertNode(span)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(span)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
@@ -472,16 +525,10 @@ export function RichTextEditor({
     
     range.deleteContents()
     range.insertNode(span)
-    
-    const newRange = document.createRange()
-    newRange.selectNodeContents(span)
-    newRange.collapse(false)
-    selection.removeAllRanges()
-    selection.addRange(newRange)
-    
     handleInput()
   }
 
+  // Link dialog functions
   const openLinkDialog = () => {
     const selection = window.getSelection()
     if (!selection || selection.rangeCount === 0) return
@@ -491,43 +538,31 @@ export function RichTextEditor({
       setLinkText(text)
       setLinkUrl('')
       setShowLinkDialog(true)
-      
-      const range = selection.getRangeAt(0).cloneRange()
-      savedSelectionRef.current = { range, text }
+      linkSelectionRef.current = selection.getRangeAt(0).cloneRange()
     }
   }
 
   const insertLink = () => {
-    if (!linkUrl.trim()) return
-    
-    const rangeToUse = savedSelectionRef.current?.range
-    const textToUse = savedSelectionRef.current?.text || linkText
-    
-    if (!rangeToUse || !textToUse) return
+    if (!linkUrl.trim() || !linkSelectionRef.current) return
     
     const link = document.createElement('a')
     link.href = linkUrl
-    link.textContent = textToUse
+    link.textContent = linkText
     link.className = 'editor-link'
     link.target = '_blank'
     link.rel = 'noopener noreferrer'
     
     try {
-      const clonedRange = rangeToUse.cloneRange()
-      clonedRange.deleteContents()
-      clonedRange.insertNode(link)
+      const range = linkSelectionRef.current.cloneRange()
+      range.deleteContents()
+      range.insertNode(link)
       
       handleInput()
       
       setLinkUrl('')
       setLinkText('')
       setShowLinkDialog(false)
-      savedSelectionRef.current = null
-      
-      const selection = window.getSelection()
-      if (selection) {
-        selection.removeAllRanges()
-      }
+      linkSelectionRef.current = null
       
       editorRef.current?.focus()
     } catch (e) {
@@ -535,87 +570,7 @@ export function RichTextEditor({
     }
   }
 
-  const addReference = () => {
-    if (!referenceText.trim()) return
-
-    const rangeToUse = savedSelectionRef.current?.range || selectionRange
-    const textToUse = savedSelectionRef.current?.text || selectedText
-    
-    if (!rangeToUse || !textToUse) return
-
-    const refId = `ref-${Date.now()}`
-    
-    const span = document.createElement('span')
-    span.className = 'reference-text'
-    span.setAttribute('data-ref-id', refId)
-    span.setAttribute('data-ref-note', referenceText)
-    if (referenceUrl.trim()) {
-      span.setAttribute('data-ref-url', referenceUrl)
-      span.style.cursor = 'pointer'
-    }
-    span.textContent = textToUse
-
-    try {
-      const clonedRange = rangeToUse.cloneRange()
-      clonedRange.deleteContents()
-      clonedRange.insertNode(span)
-      
-      const newRef: Reference = {
-        id: refId,
-        number: references.length + 1,
-        text: referenceText,
-        url: referenceUrl.trim() || undefined,
-        position: 0,
-      }
-      
-      onReferencesChange([...references, newRef])
-      
-      if (editorRef.current) {
-        onChange(editorRef.current.innerHTML)
-      }
-
-      setReferenceText('')
-      setReferenceUrl('')
-      setSelectedText('')
-      setShowReferenceSidebar(false)
-      setSelectionRange(null)
-      savedSelectionRef.current = null
-      
-      const selection = window.getSelection()
-      if (selection) {
-        selection.removeAllRanges()
-      }
-      
-      editorRef.current?.focus()
-      
-      span.classList.add('reference-pulse')
-      setTimeout(() => {
-        span.classList.remove('reference-pulse')
-      }, 600)
-    } catch (e) {
-      console.error('Error inserting reference:', e)
-    }
-  }
-
-  const removeReference = (refId: string) => {
-    const refElements = editorRef.current?.querySelectorAll(`[data-ref-id="${refId}"]`)
-    if (refElements) {
-      refElements.forEach((element) => {
-        element.classList.add('reference-removing')
-        setTimeout(() => {
-          const textNode = document.createTextNode(element.textContent || '')
-          element.parentNode?.replaceChild(textNode, element)
-          
-          onReferencesChange(references.filter(ref => ref.id !== refId))
-          
-          if (editorRef.current) {
-            onChange(editorRef.current.innerHTML)
-          }
-        }, 300)
-      })
-    }
-  }
-
+  // Keyboard shortcuts
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === 'b' && (e.metaKey || e.ctrlKey)) {
       e.preventDefault()
@@ -635,41 +590,16 @@ export function RichTextEditor({
     } else if (e.key === 'z' && (e.metaKey || e.ctrlKey) && e.shiftKey) {
       e.preventDefault()
       applyRedo()
-    } else if (e.key === 'y' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      applyRedo()
-    } else if (e.key === 'a' && (e.metaKey || e.ctrlKey)) {
-      e.preventDefault()
-      selectAll()
     }
   }
 
-  useEffect(() => {
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement
-      if (target.classList.contains('reference-text')) {
-        const url = target.getAttribute('data-ref-url')
-        if (url) {
-          e.preventDefault()
-          e.stopPropagation()
-          window.open(url, '_blank', 'noopener,noreferrer')
-        }
-      }
-    }
-
-    const editor = editorRef.current
-    if (editor) {
-      editor.addEventListener('click', handleClick)
-      return () => editor.removeEventListener('click', handleClick)
-    }
-  }, [])
-
   return (
-    <div className="relative flex gap-8">
-      <div className="flex-1">
+    <div className="relative flex justify-center">
+      <div className="w-full" style={{ maxWidth: '800px' }}>
+        {/* Toolbar */}
         <div className="sticky top-16 z-40 bg-background/95 backdrop-blur-xl border-b border-border/60 py-3 mb-8 transition-all duration-300">
-          <div className="flex items-center justify-between mb-3">
-            <div className="flex items-center gap-1">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1">
               <TooltipProvider>
                 <Tooltip>
                   <TooltipTrigger asChild>
@@ -937,7 +867,7 @@ export function RichTextEditor({
                       variant="ghost"
                       size="sm"
                       className="h-9 w-9 p-0 rounded-lg hover:bg-muted/80 transition-all duration-200"
-                      onClick={insertHeading3}
+                      onClick={() => insertHeading(3)}
                     >
                       <TextHThree size={18} weight="bold" />
                     </Button>
@@ -1202,8 +1132,9 @@ export function RichTextEditor({
           </div>
         </div>
 
-        <div className="flex gap-6">
-          <div className="flex-1 font-thin \n">
+        {/* Editor Content */}
+        <div className="flex justify-center">
+          <div className="w-full" style={{ maxWidth: '800px' }}>
             <div
               ref={editorRef}
               contentEditable
@@ -1226,56 +1157,290 @@ export function RichTextEditor({
               suppressContentEditableWarning
             />
           </div>
+        </div>
 
-          <AnimatePresence>
-            {showTableOfContents && tocItems.length > 0 && (
-              <motion.div
-                initial={{ opacity: 0, x: 20, scale: 0.95 }}
-                animate={{ opacity: 1, x: 0, scale: 1 }}
-                exit={{ opacity: 0, x: 20, scale: 0.95 }}
-                transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
-                className="sticky top-32 h-fit w-[280px] flex-shrink-0"
-              >
-                <div className="bg-card border border-border rounded-2xl shadow-lg p-5">
-                  <div className="flex items-center justify-between mb-4">
-                    <h4 className="font-semibold text-sm">Table of Contents</h4>
-                    <Button
-                      type="button"
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => setShowTableOfContents(false)}
-                      className="h-7 w-7 rounded-full hover:bg-muted/80"
+        {/* Table of Contents Sidebar */}
+        <AnimatePresence>
+          {showTableOfContents && tocItems.length > 0 && (
+            <motion.div
+              initial={{ opacity: 0, x: 20, scale: 0.95 }}
+              animate={{ opacity: 1, x: 0, scale: 1 }}
+              exit={{ opacity: 0, x: 20, scale: 0.95 }}
+              transition={{ duration: 0.3, ease: [0.16, 1, 0.3, 1] }}
+              className="fixed right-8 top-32 h-fit w-[280px] z-30"
+            >
+              <div className="bg-card border border-border rounded-2xl shadow-lg p-5">
+                <div className="flex items-center justify-between mb-4">
+                  <h4 className="font-semibold text-sm">Table of Contents</h4>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowTableOfContents(false)}
+                    className="h-7 w-7 rounded-full hover:bg-muted/80"
+                  >
+                    <X size={16} />
+                  </Button>
+                </div>
+                <div className="space-y-1.5">
+                  {tocItems.map((item, index) => (
+                    <motion.button
+                      key={item.id}
+                      initial={{ opacity: 0, x: -10 }}
+                      animate={{ opacity: 1, x: 0 }}
+                      transition={{ delay: index * 0.05, duration: 0.2 }}
+                      onClick={() => scrollToHeading(item.id)}
+                      className={cn(
+                        "w-full text-left text-sm py-2 px-3 rounded-lg hover:bg-muted/60 transition-all duration-200 truncate",
+                        item.level === 2 && "pl-6 text-muted-foreground",
+                        item.level === 3 && "pl-9 text-muted-foreground text-xs"
+                      )}
+                      style={{
+                        fontWeight: item.level === 1 ? 600 : 400,
+                      }}
                     >
-                      <X size={16} />
-                    </Button>
-                  </div>
-                  <div className="space-y-1.5">
-                    {tocItems.map((item, index) => (
-                      <motion.button
-                        key={item.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        transition={{ delay: index * 0.05, duration: 0.2 }}
-                        onClick={() => scrollToHeading(item.id)}
-                        className={cn(
-                          "w-full text-left text-sm py-2 px-3 rounded-lg hover:bg-muted/60 transition-all duration-200 truncate",
-                          item.level === 2 && "pl-6 text-muted-foreground",
-                          item.level === 3 && "pl-9 text-muted-foreground text-xs"
-                        )}
-                        style={{
-                          fontWeight: item.level === 1 ? 600 : 400,
-                        }}
+                      {item.text}
+                    </motion.button>
+                  ))}
+                </div>
+              </div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Reference Sidebar - Always Visible */}
+        <div className="fixed right-8 top-32 w-[360px] z-30">
+          <div className="bg-card border border-border rounded-2xl shadow-lg overflow-hidden">
+            {/* Add Reference Form */}
+            <div className="p-5 space-y-4">
+              <div className="flex items-start justify-between">
+                <div className="flex-1">
+                  <h4 className="font-semibold text-base mb-1">Add Reference</h4>
+                  <p className="text-xs text-muted-foreground">
+                    {selectedText ? 'Selected text ready for reference' : 'Select text in the editor to add a reference'}
+                  </p>
+                </div>
+              </div>
+
+              {selectedText && (
+                <div className="text-xs bg-accent/10 border border-accent/20 rounded-lg px-3 py-2">
+                  <span className="text-muted-foreground block mb-1">Selected:</span>
+                  <span className="text-accent italic font-medium">
+                    "{selectedText.slice(0, 50)}{selectedText.length > 50 ? '...' : ''}"
+                  </span>
+                </div>
+              )}
+
+              <div className="space-y-3">
+                <div>
+                  <Label htmlFor="ref-note" className="text-xs font-medium mb-1.5 block">
+                    Note {selectedText && <span className="text-destructive">*</span>}
+                  </Label>
+                  <Textarea
+                    id="ref-note"
+                    placeholder={selectedText ? "Enter your reference note..." : "Select text first..."}
+                    value={referenceNote}
+                    onChange={(e) => setReferenceNote(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) {
+                        e.preventDefault()
+                        handleAddReference()
+                      }
+                      if (e.key === 'Escape') {
+                        handleCloseReferenceSidebar()
+                      }
+                    }}
+                    className="text-sm rounded-lg resize-none"
+                    rows={3}
+                    disabled={!selectedText}
+                  />
+                </div>
+
+                <div>
+                  <Label htmlFor="ref-url" className="text-xs font-medium mb-1.5 block">
+                    URL (Optional)
+                  </Label>
+                  <Input
+                    id="ref-url"
+                    placeholder="https://example.com"
+                    value={referenceUrl}
+                    onChange={(e) => setReferenceUrl(e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') {
+                        e.preventDefault()
+                        handleAddReference()
+                      }
+                      if (e.key === 'Escape') {
+                        handleCloseReferenceSidebar()
+                      }
+                    }}
+                    className="text-sm rounded-lg"
+                    disabled={!selectedText}
+                  />
+                </div>
+              </div>
+
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={handleAddReference}
+                  disabled={!referenceNote.trim() || !selectedText}
+                  className="flex-1 bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
+                >
+                  Add Reference
+                </Button>
+                {selectedText && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={handleCloseReferenceSidebar}
+                    className="rounded-full"
+                  >
+                    Clear
+                  </Button>
+                )}
+              </div>
+            </div>
+
+            {/* All References List */}
+            {references.length > 0 && (
+              <>
+                <Separator />
+                <div className="p-5 pt-4">
+                  <h5 className="text-sm font-semibold mb-3">All References ({references.length})</h5>
+                  <div className="space-y-2 max-h-[300px] overflow-y-auto pr-1">
+                    {references.map((ref) => (
+                      <div
+                        key={ref.id}
+                        className="group p-3 bg-muted/40 hover:bg-muted/60 rounded-lg transition-all"
                       >
-                        {item.text}
-                      </motion.button>
+                        <div className="flex items-start justify-between gap-2">
+                          <div className="flex-1 min-w-0">
+                            <p className="text-sm leading-relaxed line-clamp-2">
+                              {ref.text}
+                            </p>
+                            {ref.url && (
+                              <a
+                                href={ref.url}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className="text-xs text-accent hover:underline mt-1 inline-block truncate max-w-full"
+                                onClick={(e) => e.stopPropagation()}
+                              >
+                                {ref.url}
+                              </a>
+                            )}
+                          </div>
+                          <Button
+                            type="button"
+                            variant="ghost"
+                            size="icon"
+                            onClick={() => handleRemoveReference(ref.id)}
+                            className="h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-opacity text-destructive hover:bg-destructive/10 flex-shrink-0"
+                          >
+                            <Trash size={14} />
+                          </Button>
+                        </div>
+                      </div>
                     ))}
                   </div>
                 </div>
-              </motion.div>
+              </>
             )}
-          </AnimatePresence>
+          </div>
         </div>
 
+        {/* Link Dialog */}
+        <AnimatePresence>
+          {showLinkDialog && (
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
+              onClick={() => setShowLinkDialog(false)}
+            >
+              <motion.div
+                initial={{ scale: 0.95, y: 20 }}
+                animate={{ scale: 1, y: 0 }}
+                exit={{ scale: 0.95, y: 20 }}
+                className="bg-card border border-border rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4"
+                onClick={(e) => e.stopPropagation()}
+              >
+                <div className="flex items-start justify-between mb-5">
+                  <div>
+                    <h4 className="font-semibold text-base">Insert Link</h4>
+                    <p className="text-xs text-muted-foreground mt-1">Add a hyperlink to selected text</p>
+                  </div>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="icon"
+                    onClick={() => setShowLinkDialog(false)}
+                    className="h-8 w-8 rounded-full"
+                  >
+                    <X size={18} />
+                  </Button>
+                </div>
+
+                <div className="space-y-4">
+                  <div>
+                    <Label htmlFor="link-text" className="text-xs font-medium">Text</Label>
+                    <Input
+                      id="link-text"
+                      placeholder="Link text"
+                      value={linkText}
+                      onChange={(e) => setLinkText(e.target.value)}
+                      className="text-sm mt-1.5 rounded-lg"
+                    />
+                  </div>
+                  <div>
+                    <Label htmlFor="link-url" className="text-xs font-medium">URL</Label>
+                    <Input
+                      id="link-url"
+                      placeholder="https://example.com"
+                      value={linkUrl}
+                      onChange={(e) => setLinkUrl(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault()
+                          insertLink()
+                        }
+                      }}
+                      className="text-sm mt-1.5 rounded-lg"
+                      autoFocus
+                    />
+                  </div>
+                </div>
+
+                <div className="flex justify-end gap-2 mt-6">
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => setShowLinkDialog(false)}
+                    className="rounded-full"
+                  >
+                    Cancel
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={insertLink}
+                    disabled={!linkUrl.trim()}
+                    className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
+                  >
+                    Insert Link
+                  </Button>
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Styles */}
         <style>{`
           [contenteditable][data-placeholder]:empty:before {
             content: attr(data-placeholder);
@@ -1307,18 +1472,6 @@ export function RichTextEditor({
             background: oklch(0.85 0.15 285 / 0.3);
             padding: 2px 4px;
             border-radius: 3px;
-          }
-
-          [contenteditable] [style*="text-align: center"] {
-            text-align: center;
-          }
-
-          [contenteditable] [style*="text-align: right"] {
-            text-align: right;
-          }
-
-          [contenteditable] [style*="text-align: left"] {
-            text-align: left;
           }
 
           [contenteditable] h1 {
@@ -1379,10 +1532,6 @@ export function RichTextEditor({
             line-height: 1.6;
           }
 
-          [contenteditable] code {
-            font-family: 'Monaco', 'Menlo', monospace;
-          }
-
           [contenteditable] hr {
             margin: 3rem auto;
             border: none;
@@ -1410,38 +1559,18 @@ export function RichTextEditor({
             text-decoration: none;
             transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
             display: inline;
-            background: linear-gradient(to right, oklch(0.391 0.098 142.5 / 0.15) 0%, oklch(0.391 0.098 142.5 / 0.15) 100%);
-            background-size: 0% 2px;
-            background-repeat: no-repeat;
-            background-position: left bottom;
+            background: oklch(0.391 0.098 142.5 / 0.08);
             padding: 2px 6px;
             margin: 0 1px;
             border-radius: 4px;
-            box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
-          }
-          
-          [contenteditable] .reference-text::before {
-            content: '';
-            position: absolute;
-            inset: 0;
-            background: oklch(0.391 0.098 142.5 / 0.08);
-            border-radius: 4px;
-            opacity: 1;
-            transition: all 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+            border-bottom: 2px solid oklch(0.391 0.098 142.5 / 0.3);
           }
           
           [contenteditable] .reference-text:hover {
             color: oklch(0.25 0.15 142.5);
-            background-size: 100% 2px;
-            box-shadow: 
-              0 0 0 0 oklch(0.391 0.098 142.5 / 0),
-              0 2px 8px oklch(0.391 0.098 142.5 / 0.15),
-              0 8px 24px oklch(0.391 0.098 142.5 / 0.1);
-            transform: translateY(-1px);
-          }
-          
-          [contenteditable] .reference-text:hover::before {
             background: oklch(0.391 0.098 142.5 / 0.15);
+            border-bottom-color: oklch(0.391 0.098 142.5);
+            transform: translateY(-1px);
           }
           
           [contenteditable] .reference-text[data-ref-url] {
@@ -1450,361 +1579,23 @@ export function RichTextEditor({
           
           [contenteditable] .reference-text[data-ref-url]:hover {
             color: oklch(0.22 0.16 142.5);
-            box-shadow: 
-              0 0 0 0 oklch(0.391 0.098 142.5 / 0),
-              0 3px 12px oklch(0.391 0.098 142.5 / 0.2),
-              0 10px 32px oklch(0.391 0.098 142.5 / 0.15);
-            transform: translateY(-1.5px);
-          }
-          
-          [contenteditable] .reference-text[data-ref-url]:hover::before {
             background: oklch(0.391 0.098 142.5 / 0.2);
           }
           
           @keyframes reference-pulse {
-            0% {
-              box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0.4);
-              background: oklch(0.391 0.098 142.5 / 0.2);
+            0%, 100% {
+              background: oklch(0.391 0.098 142.5 / 0.08);
             }
             50% {
-              box-shadow: 0 0 0 8px oklch(0.391 0.098 142.5 / 0);
-              background: oklch(0.391 0.098 142.5 / 0.15);
-            }
-            100% {
-              box-shadow: 0 0 0 0 oklch(0.391 0.098 142.5 / 0);
-              background: transparent;
+              background: oklch(0.391 0.098 142.5 / 0.3);
             }
           }
           
-          [contenteditable] .reference-text.reference-pulse::before {
-            animation: reference-pulse 0.6s cubic-bezier(0.16, 1, 0.3, 1);
-          }
-          
-          @keyframes reference-removing {
-            0% {
-              opacity: 1;
-              transform: scale(1);
-            }
-            100% {
-              opacity: 0;
-              transform: scale(0.9);
-            }
-          }
-          
-          [contenteditable] .reference-text.reference-removing {
-            animation: reference-removing 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+          [contenteditable] .reference-text.reference-pulse {
+            animation: reference-pulse 0.6s ease-in-out;
           }
         `}</style>
       </div>
-      <AnimatePresence>
-        {showReferenceSidebar && (
-          <motion.div
-            initial={{ opacity: 0, x: 40, scale: 0.95 }}
-            animate={{ opacity: 1, x: 0, scale: 1 }}
-            exit={{ opacity: 0, x: 40, scale: 0.95 }}
-            transition={{ duration: 0.4, ease: [0.16, 1, 0.3, 1] }}
-            className="sticky top-16 h-fit w-[360px] flex-shrink-0 reference-sidebar"
-            onMouseDown={(e) => e.preventDefault()}
-          >
-            <motion.div 
-              className="bg-card border border-border rounded-2xl shadow-lg overflow-hidden"
-              initial={{ boxShadow: '0 0 0 0 oklch(0.391 0.098 142.5 / 0)' }}
-              animate={{ 
-                boxShadow: [
-                  '0 0 0 0 oklch(0.391 0.098 142.5 / 0)',
-                  '0 0 0 4px oklch(0.391 0.098 142.5 / 0.1)',
-                  '0 0 0 0 oklch(0.391 0.098 142.5 / 0)'
-                ]
-              }}
-              transition={{ duration: 1, ease: 'easeOut' }}
-            >
-              <div className="p-6 space-y-5">
-                <div className="flex items-start justify-between">
-                  <motion.div 
-                    className="flex-1 min-w-0 pr-3"
-                    initial={{ opacity: 0, y: -5 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ delay: 0.1, duration: 0.3 }}
-                  >
-                    <h4 className="font-semibold text-base mb-1">Add Reference</h4>
-                    <motion.div 
-                      className="text-xs text-muted-foreground leading-relaxed bg-muted/40 rounded-lg px-3 py-2 mt-2"
-                      initial={{ scale: 0.95 }}
-                      animate={{ scale: 1 }}
-                      transition={{ delay: 0.15, duration: 0.3 }}
-                    >
-                      <span className="block font-medium text-foreground/60 mb-1">Selected text:</span>
-                      <span className="font-medium text-accent italic">"{selectedText.slice(0, 60)}{selectedText.length > 60 ? '...' : ''}"</span>
-                    </motion.div>
-                  </motion.div>
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="icon"
-                    onClick={() => {
-                      setShowReferenceSidebar(false)
-                      setReferenceText('')
-                      setReferenceUrl('')
-                      setSelectedText('')
-                      setSelectionRange(null)
-                      savedSelectionRef.current = null
-                      
-                      const selection = window.getSelection()
-                      if (selection) {
-                        selection.removeAllRanges()
-                      }
-                    }}
-                    className="h-8 w-8 rounded-full -mt-1 -mr-1 hover:bg-muted/80 flex-shrink-0 transition-all duration-200"
-                  >
-                    <X size={18} />
-                  </Button>
-                </div>
-
-                <motion.div 
-                  className="space-y-4"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ delay: 0.2, duration: 0.3 }}
-                >
-                  <motion.div
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.25, duration: 0.3 }}
-                  >
-                    <Label htmlFor="ref-note" className="text-xs font-medium mb-1.5 flex items-center justify-between">
-                      <span>Note</span>
-                      <span className="text-muted-foreground font-normal">Press Enter to add</span>
-                    </Label>
-                    <Input
-                      id="ref-note"
-                      placeholder="Enter note or description..."
-                      value={referenceText}
-                      onChange={(e) => setReferenceText(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter' && !e.shiftKey) {
-                          e.preventDefault()
-                          addReference()
-                        }
-                        if (e.key === 'Escape') {
-                          e.preventDefault()
-                          setShowReferenceSidebar(false)
-                          setReferenceText('')
-                          setReferenceUrl('')
-                          setSelectedText('')
-                          setSelectionRange(null)
-                          savedSelectionRef.current = null
-                        }
-                      }}
-                      className="text-sm mt-1.5 rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent/30"
-                      autoFocus
-                    />
-                  </motion.div>
-                  <motion.div
-                    initial={{ opacity: 0, x: -10 }}
-                    animate={{ opacity: 1, x: 0 }}
-                    transition={{ delay: 0.3, duration: 0.3 }}
-                  >
-                    <Label htmlFor="ref-url" className="text-xs font-medium">URL (optional)</Label>
-                    <Input
-                      id="ref-url"
-                      placeholder="https://example.com"
-                      value={referenceUrl}
-                      onChange={(e) => setReferenceUrl(e.target.value)}
-                      onKeyDown={(e) => {
-                        if (e.key === 'Enter') {
-                          e.preventDefault()
-                          addReference()
-                        }
-                        if (e.key === 'Escape') {
-                          e.preventDefault()
-                          setShowReferenceSidebar(false)
-                          setReferenceText('')
-                          setReferenceUrl('')
-                          setSelectedText('')
-                          setSelectionRange(null)
-                          savedSelectionRef.current = null
-                        }
-                      }}
-                      className="text-sm mt-1.5 rounded-lg transition-all duration-200 focus-visible:ring-2 focus-visible:ring-accent/30"
-                    />
-                  </motion.div>
-                </motion.div>
-
-                <div className="flex justify-end gap-2 pt-2">
-                  <Button
-                    type="button"
-                    variant="ghost"
-                    size="sm"
-                    onClick={() => {
-                      setShowReferenceSidebar(false)
-                      setReferenceText('')
-                      setReferenceUrl('')
-                      setSelectedText('')
-                      setSelectionRange(null)
-                      savedSelectionRef.current = null
-                    }}
-                    className="rounded-full transition-all duration-200"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="button"
-                    size="sm"
-                    onClick={addReference}
-                    disabled={!referenceText.trim()}
-                    className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full transition-all duration-200 active:scale-95"
-                  >
-                    Add Reference
-                  </Button>
-                </div>
-              </div>
-
-              {references.length > 0 && (
-                <>
-                  <div className="h-px bg-border" />
-                  <div className="p-6 pt-5">
-                    <h5 className="text-sm font-semibold mb-3">All References</h5>
-                    <div className="space-y-2 max-h-[400px] overflow-y-auto pr-2">
-                      <AnimatePresence mode="popLayout">
-                        {references.map((ref, index) => (
-                          <motion.div
-                            key={ref.id}
-                            initial={{ opacity: 0, y: -10, scale: 0.95 }}
-                            animate={{ opacity: 1, y: 0, scale: 1 }}
-                            exit={{ opacity: 0, x: -20, scale: 0.9 }}
-                            transition={{ 
-                              duration: 0.3, 
-                              ease: [0.16, 1, 0.3, 1],
-                              delay: index * 0.05
-                            }}
-                            layout
-                            className="group p-3 bg-muted/40 hover:bg-muted/60 rounded-lg transition-all duration-200"
-                          >
-                            <div className="flex items-start justify-between gap-3">
-                              <div className="flex-1 min-w-0">
-                                <p className="text-sm text-foreground/90 leading-relaxed line-clamp-2">
-                                  {ref.text}
-                                </p>
-                                {ref.url && (
-                                  <a
-                                    href={ref.url}
-                                    target="_blank"
-                                    rel="noopener noreferrer"
-                                    className="text-xs text-accent hover:text-accent/70 transition-colors mt-1.5 inline-block truncate max-w-full"
-                                    onClick={(e) => e.stopPropagation()}
-                                  >
-                                    {ref.url}
-                                  </a>
-                                )}
-                              </div>
-                              <Button
-                                type="button"
-                                variant="ghost"
-                                size="icon"
-                                onClick={() => removeReference(ref.id)}
-                                className="h-7 w-7 rounded-full opacity-0 group-hover:opacity-100 transition-all duration-200 text-destructive hover:bg-destructive/10 hover:text-destructive flex-shrink-0"
-                              >
-                                <Trash size={14} weight="bold" />
-                              </Button>
-                            </div>
-                          </motion.div>
-                        ))}
-                      </AnimatePresence>
-                    </div>
-                  </div>
-                </>
-              )}
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
-      <AnimatePresence>
-        {showLinkDialog && (
-          <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/20 backdrop-blur-sm"
-            onClick={() => setShowLinkDialog(false)}
-          >
-            <motion.div
-              initial={{ y: 20 }}
-              animate={{ y: 0 }}
-              exit={{ y: 20 }}
-              className="bg-card border border-border rounded-2xl shadow-2xl p-6 w-full max-w-md mx-4"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-start justify-between mb-5">
-                <div>
-                  <h4 className="font-semibold text-base">Insert Link</h4>
-                  <p className="text-xs text-muted-foreground mt-1">Add a hyperlink to selected text</p>
-                </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="icon"
-                  onClick={() => setShowLinkDialog(false)}
-                  className="h-8 w-8 rounded-full -mt-1 -mr-1"
-                >
-                  <X size={18} />
-                </Button>
-              </div>
-
-              <div className="space-y-4">
-                <div>
-                  <Label htmlFor="link-text" className="text-xs font-medium">Text</Label>
-                  <Input
-                    id="link-text"
-                    placeholder="Link text"
-                    value={linkText}
-                    onChange={(e) => setLinkText(e.target.value)}
-                    className="text-sm mt-1.5 rounded-lg"
-                  />
-                </div>
-                <div>
-                  <Label htmlFor="link-url" className="text-xs font-medium">URL</Label>
-                  <Input
-                    id="link-url"
-                    placeholder="https://example.com"
-                    value={linkUrl}
-                    onChange={(e) => setLinkUrl(e.target.value)}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault()
-                        insertLink()
-                      }
-                    }}
-                    className="text-sm mt-1.5 rounded-lg"
-                    autoFocus
-                  />
-                </div>
-              </div>
-
-              <div className="flex justify-end gap-2 mt-6">
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => setShowLinkDialog(false)}
-                  className="rounded-full"
-                >
-                  Cancel
-                </Button>
-                <Button
-                  type="button"
-                  size="sm"
-                  onClick={insertLink}
-                  disabled={!linkUrl.trim()}
-                  className="bg-accent hover:bg-accent/90 text-accent-foreground rounded-full"
-                >
-                  Insert Link
-                </Button>
-              </div>
-            </motion.div>
-          </motion.div>
-        )}
-      </AnimatePresence>
     </div>
-  );
+  )
 }

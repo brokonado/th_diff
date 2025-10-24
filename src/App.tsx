@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { Toaster } from '@/components/ui/sonner'
-import { Plus, PencilSimple, Trash, Article, DotsThree, User, ListMagnifyingGlass } from '@phosphor-icons/react'
+import { Plus, PencilSimple, Trash, Article, DotsThree, User, ListMagnifyingGlass, Lock, SignOut } from '@phosphor-icons/react'
 import { motion, AnimatePresence } from 'framer-motion'
 import { toast } from 'sonner'
 import { RichTextEditor } from '@/components/RichTextEditor'
@@ -66,6 +66,72 @@ function App() {
   const [selectedPost, setSelectedPost] = useState<Post | null>(null)
   const [tocItems, setTocItems] = useState<TocItem[]>([])
   const [showToc, setShowToc] = useState(false)
+  
+  // Authentication state
+  const [isAuthenticated, setIsAuthenticated] = useState(false)
+  const [githubUsername, setGithubUsername] = useState('')
+  const [showAuthDialog, setShowAuthDialog] = useState(false)
+  const [isVerifying, setIsVerifying] = useState(false)
+
+  // Your allowed GitHub usernames (add your GitHub username here!)
+  const ALLOWED_USERS = ['brokonado'] // Add your GitHub username(s) here
+
+  // Check authentication on mount
+  useEffect(() => {
+    const authUser = localStorage.getItem('texthaven-auth-user')
+    if (authUser && ALLOWED_USERS.includes(authUser)) {
+      setIsAuthenticated(true)
+      setGithubUsername(authUser)
+    }
+  }, [])
+
+  // Verify GitHub username by checking if the user exists
+  const handleAuth = useCallback(async () => {
+    if (!githubUsername.trim()) {
+      toast.error('Please enter a GitHub username')
+      return
+    }
+
+    setIsVerifying(true)
+
+    try {
+      // Verify the GitHub user exists
+      const response = await fetch(`https://api.github.com/users/${githubUsername.trim()}`)
+      
+      if (!response.ok) {
+        toast.error('GitHub user not found')
+        setIsVerifying(false)
+        return
+      }
+
+      const userData = await response.json()
+      
+      // Check if this user is in the allowed list
+      if (ALLOWED_USERS.includes(userData.login)) {
+        setIsAuthenticated(true)
+        localStorage.setItem('texthaven-auth-user', userData.login)
+        setShowAuthDialog(false)
+        toast.success(`Welcome, ${userData.login}!`)
+      } else {
+        toast.error('You are not authorized to access this site')
+      }
+    } catch (error) {
+      toast.error('Failed to verify GitHub user')
+      console.error(error)
+    } finally {
+      setIsVerifying(false)
+    }
+  }, [githubUsername])
+
+  // Handle logout
+  const handleLogout = useCallback(() => {
+    setIsAuthenticated(false)
+    localStorage.removeItem('texthaven-auth-user')
+    setIsWriting(false)
+    setSelectedPost(null)
+    setGithubUsername('')
+    toast.success('Logged out')
+  }, [])
 
   const calculateReadTime = (text: string): number => {
     const wordsPerMinute = 200
@@ -498,26 +564,28 @@ function App() {
                   <ListMagnifyingGlass size={24} weight={showToc ? "fill" : "regular"} />
                 </Button>
               )}
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button variant="ghost" size="icon" className="rounded-xl hover:bg-muted/80 transition-all duration-200 active:scale-95">
-                    <DotsThree size={24} weight="bold" />
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="min-w-[160px] rounded-xl">
-                  <DropdownMenuItem onClick={() => handleEdit(selectedPost)} className="cursor-pointer rounded-lg">
-                    <PencilSimple className="mr-2" size={18} />
-                    Edit story
-                  </DropdownMenuItem>
-                  <DropdownMenuItem 
-                    onClick={() => setDeleteId(selectedPost.id)}
-                    className="text-destructive cursor-pointer rounded-lg"
-                  >
-                    <Trash className="mr-2" size={18} />
-                    Delete story
-                  </DropdownMenuItem>
-                </DropdownMenuContent>
-              </DropdownMenu>
+              {isAuthenticated && (
+                <DropdownMenu>
+                  <DropdownMenuTrigger asChild>
+                    <Button variant="ghost" size="icon" className="rounded-xl hover:bg-muted/80 transition-all duration-200 active:scale-95">
+                      <DotsThree size={24} weight="bold" />
+                    </Button>
+                  </DropdownMenuTrigger>
+                  <DropdownMenuContent align="end" className="min-w-[160px] rounded-xl">
+                    <DropdownMenuItem onClick={() => handleEdit(selectedPost)} className="cursor-pointer rounded-lg">
+                      <PencilSimple className="mr-2" size={18} />
+                      Edit story
+                    </DropdownMenuItem>
+                    <DropdownMenuItem 
+                      onClick={() => setDeleteId(selectedPost.id)}
+                      className="text-destructive cursor-pointer rounded-lg"
+                    >
+                      <Trash className="mr-2" size={18} />
+                      Delete story
+                    </DropdownMenuItem>
+                  </DropdownMenuContent>
+                </DropdownMenu>
+              )}
             </div>
           </div>
         </header>
@@ -622,58 +690,87 @@ function App() {
         <ReferenceTooltipProvider />
         <Toaster position="top-center" />
         
-        <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm">
-          <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
-            <button 
-              onClick={handleCancel}
-              className="text-2xl font-bold tracking-tight hover:text-primary transition-all duration-300 active:scale-95 flex items-center gap-2"
+      <header className="sticky top-0 z-50 bg-card/80 backdrop-blur-xl border-b border-border/40 shadow-sm">
+        <div className="max-w-[1600px] mx-auto px-8 h-20 flex items-center justify-between">
+          <button 
+            onClick={handleCancel}
+            className="text-2xl font-bold tracking-tight hover:text-primary transition-all duration-300 active:scale-95 flex items-center gap-2"
+          >
+            <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
+              <Article size={20} weight="bold" className="text-primary-foreground" />
+            </div>
+            Inkwell
+          </button>
+          <div className="flex items-center gap-3">
+            <Button 
+              onClick={handleLogout}
+              variant="ghost"
+              size="icon"
+              className="rounded-xl hover:bg-destructive/10 hover:text-destructive transition-all duration-200 active:scale-95"
+              title="Logout"
             >
-              <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center shadow-lg">
-                <Article size={20} weight="bold" className="text-primary-foreground" />
-              </div>
-              Inkwell
-            </button>
-            <div className="flex items-center gap-3">
-              <Button 
-                onClick={handlePublish}
-                disabled={!currentTitle.trim() || !currentContent.trim()}
-                className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-6 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 disabled:opacity-50 font-semibold"
-                size="default"
-              >
-                Publish
-              </Button>
-            </div>
-          </div>
-        </header>
-
-        <div className="max-w-[640px] mx-auto px-6 py-20">
-          <div className="space-y-8">
-            <div>
-              <Input
-                value={currentTitle}
-                onChange={(e) => setCurrentTitle(e.target.value)}
-                placeholder="Give your story a title..."
-                className="text-[42px] leading-[1.15] font-bold tracking-tight border-0 focus-visible:ring-0 px-0 h-auto py-3 placeholder:text-muted-foreground/40 transition-all duration-200 bg-transparent"
-              />
-            </div>
-            
-            <div>
-              <RichTextEditor
-                value={currentContent}
-                onChange={setCurrentContent}
-                placeholder="Tell your story..."
-                references={currentReferences}
-                onReferencesChange={setCurrentReferences}
-                selectedFont={currentFont}
-                onFontChange={setCurrentFont}
-                fontSize={currentFontSize}
-                onFontSizeChange={setCurrentFontSize}
-                textColor={currentTextColor}
-                onTextColorChange={setCurrentTextColor}
-              />
-            </div>
+              <SignOut size={20} weight="bold" />
+            </Button>
+            <Button 
+              onClick={handlePublish}
+              disabled={!currentTitle.trim() || !currentContent.trim()}
+              className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-6 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 disabled:opacity-50 font-semibold"
+              size="default"
+            >
+              Publish
+            </Button>
           </div>
         </div>
+      </header>        <main className="w-full">
+          <div className="container mx-auto" style={{ maxWidth: '800px', paddingLeft: '24px', paddingRight: '24px', paddingTop: '80px', paddingBottom: '80px' }}>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: '32px' }}>
+              <div>
+                <textarea
+                  value={currentTitle}
+                  onChange={(e) => setCurrentTitle(e.target.value)}
+                  placeholder="Give your story a title..."
+                  rows={1}
+                  style={{
+                    fontSize: '36px',
+                    lineHeight: '1.1',
+                    fontWeight: '700',
+                    resize: 'none',
+                    overflow: 'hidden',
+                    width: '100%',
+                    border: 'none',
+                    outline: 'none',
+                    background: 'transparent',
+                    padding: '0',
+                    margin: '0',
+                    fontFamily: 'inherit'
+                  }}
+                  className="placeholder:text-muted-foreground/40 transition-all duration-200"
+                  onInput={(e) => {
+                    const target = e.target as HTMLTextAreaElement
+                    target.style.height = 'auto'
+                    target.style.height = target.scrollHeight + 'px'
+                  }}
+                />
+              </div>
+              
+              <div>
+                <RichTextEditor
+                  value={currentContent}
+                  onChange={setCurrentContent}
+                  placeholder="Tell your story..."
+                  references={currentReferences}
+                  onReferencesChange={setCurrentReferences}
+                  selectedFont={currentFont}
+                  onFontChange={setCurrentFont}
+                  fontSize={currentFontSize}
+                  onFontSizeChange={setCurrentFontSize}
+                  textColor={currentTextColor}
+                  onTextColorChange={setCurrentTextColor}
+                />
+              </div>
+            </div>
+          </div>
+        </main>
       </div>
     )
   }
@@ -691,14 +788,39 @@ function App() {
             </div>
             Inkwell
           </h1>
-          <Button 
-            onClick={() => setIsWriting(true)}
-            className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl gap-2 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 font-semibold"
-            size="default"
-          >
-            <Plus size={20} weight="bold" />
-            Write
-          </Button>
+          <div className="flex items-center gap-3">
+            {isAuthenticated ? (
+              <>
+                <Button 
+                  onClick={() => setIsWriting(true)}
+                  className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl gap-2 shadow-lg hover:shadow-xl transition-all duration-200 active:scale-95 font-semibold"
+                  size="default"
+                >
+                  <Plus size={20} weight="bold" />
+                  Write
+                </Button>
+                <Button 
+                  onClick={handleLogout}
+                  variant="ghost"
+                  size="icon"
+                  className="rounded-xl hover:bg-destructive/10 hover:text-destructive transition-all duration-200 active:scale-95"
+                  title="Logout"
+                >
+                  <SignOut size={20} weight="bold" />
+                </Button>
+              </>
+            ) : (
+              <Button 
+                onClick={() => setShowAuthDialog(true)}
+                variant="outline"
+                className="rounded-xl gap-2 transition-all duration-200 active:scale-95 font-semibold"
+                size="default"
+              >
+                <Lock size={18} weight="bold" />
+                Admin Login
+              </Button>
+            )}
+          </div>
         </div>
       </header>
 
@@ -716,15 +838,17 @@ function App() {
             <p className="text-xl text-muted-foreground mb-12 max-w-xl mx-auto leading-relaxed">
               Share your stories, ideas, and expertise with the world. Create compelling content that resonates.
             </p>
-            <div>
-              <Button
-                onClick={() => setIsWriting(true)}
-                className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-10 py-7 text-lg shadow-2xl hover:shadow-3xl transition-all duration-300 active:scale-95 font-semibold"
-              >
-                <Plus className="mr-2" size={24} weight="bold" />
-                Create Your First Story
-              </Button>
-            </div>
+            {isAuthenticated && (
+              <div>
+                <Button
+                  onClick={() => setIsWriting(true)}
+                  className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl px-10 py-7 text-lg shadow-2xl hover:shadow-3xl transition-all duration-300 active:scale-95 font-semibold"
+                >
+                  <Plus className="mr-2" size={24} weight="bold" />
+                  Create Your First Story
+                </Button>
+              </div>
+            )}
           </div>
         ) : (
           <div className="max-w-[1400px] mx-auto">
@@ -773,33 +897,35 @@ function App() {
                             <span>{post.readTime} min</span>
                           </div>
                           
-                          <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
-                            <Button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                handleEdit(post)
-                              }}
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 px-4 rounded-xl hover:bg-primary/10 hover:text-primary transition-all duration-200 active:scale-95"
-                            >
-                              <PencilSimple className="mr-1.5" size={16} />
-                              Edit
-                            </Button>
-                            
-                            <Button
-                              onClick={(e) => {
-                                e.stopPropagation()
-                                setDeleteId(post.id)
-                              }}
-                              variant="ghost"
-                              size="sm"
-                              className="h-9 px-4 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 transition-all duration-200 active:scale-95"
-                            >
-                              <Trash className="mr-1.5" size={16} />
-                              Delete
-                            </Button>
-                          </div>
+                          {isAuthenticated && (
+                            <div className="flex items-center gap-2 opacity-0 group-hover:opacity-100 transition-all duration-300">
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  handleEdit(post)
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 px-4 rounded-xl hover:bg-primary/10 hover:text-primary transition-all duration-200 active:scale-95"
+                              >
+                                <PencilSimple className="mr-1.5" size={16} />
+                                Edit
+                              </Button>
+                              
+                              <Button
+                                onClick={(e) => {
+                                  e.stopPropagation()
+                                  setDeleteId(post.id)
+                                }}
+                                variant="ghost"
+                                size="sm"
+                                className="h-9 px-4 rounded-xl text-destructive hover:text-destructive hover:bg-destructive/10 transition-all duration-200 active:scale-95"
+                              >
+                                <Trash className="mr-1.5" size={16} />
+                                Delete
+                              </Button>
+                            </div>
+                          )}
                         </div>
                       </div>
                     </div>
@@ -810,6 +936,51 @@ function App() {
           </div>
         )}
       </main>
+
+      <AlertDialog open={showAuthDialog} onOpenChange={setShowAuthDialog}>
+        <AlertDialogContent className="rounded-3xl border-2">
+          <AlertDialogHeader>
+            <AlertDialogTitle className="text-2xl flex items-center gap-2">
+              <Lock size={24} weight="bold" className="text-primary" />
+              GitHub Authentication
+            </AlertDialogTitle>
+            <AlertDialogDescription className="text-base">
+              Enter your GitHub username to verify you're an authorized admin.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <div className="py-4">
+            <Input
+              type="text"
+              placeholder="Enter GitHub username"
+              value={githubUsername}
+              onChange={(e) => setGithubUsername(e.target.value)}
+              onKeyDown={(e) => e.key === 'Enter' && !isVerifying && handleAuth()}
+              className="rounded-xl"
+              autoFocus
+              disabled={isVerifying}
+            />
+          </div>
+          <AlertDialogFooter>
+            <AlertDialogCancel 
+              className="rounded-xl"
+              onClick={() => {
+                setGithubUsername('')
+                setShowAuthDialog(false)
+              }}
+              disabled={isVerifying}
+            >
+              Cancel
+            </AlertDialogCancel>
+            <AlertDialogAction
+              onClick={handleAuth}
+              disabled={isVerifying}
+              className="bg-gradient-to-r from-primary to-secondary hover:opacity-90 text-primary-foreground rounded-xl"
+            >
+              {isVerifying ? 'Verifying...' : 'Login'}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
 
       <AlertDialog open={!!deleteId} onOpenChange={() => setDeleteId(null)}>
         <AlertDialogContent className="rounded-3xl border-2">
